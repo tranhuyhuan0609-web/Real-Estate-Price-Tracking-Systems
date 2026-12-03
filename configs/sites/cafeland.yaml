@@ -44,6 +44,7 @@ response_mapping:
       span.created-date::text, .date-create::text
 detail_page:
   enabled: true
+  skip_known: true  # a stored listing with an unchanged price keeps its detail page unfetched
   url_field: url
   fields:
     published_at: "//div[contains(@class, 'infor')]/i[contains(text(), 'Ngày đăng')]/text()"

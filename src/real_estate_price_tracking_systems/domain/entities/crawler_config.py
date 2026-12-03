@@ -242,6 +242,10 @@ class DetailPageSettings(StrictBaseModel):
     enabled: bool = False
     url_field: str = "url"
     fields: dict[str, str] = Field(default_factory=dict)
+    # Skip the detail page of a listing that is already stored with the same price.
+    skip_known: bool = False
+    # ...but still re-fetch one known listing in this many on every run, so details do not go stale.
+    refresh_every: int = Field(default=10, ge=1)
 
     @model_validator(mode="after")
     def _check_fields(self) -> DetailPageSettings:

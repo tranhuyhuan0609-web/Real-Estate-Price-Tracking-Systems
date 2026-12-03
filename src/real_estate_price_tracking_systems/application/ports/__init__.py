@@ -6,6 +6,7 @@ from real_estate_price_tracking_systems.application.ports.crawl_run_repository i
     CrawlRunRepository,
 )
 from real_estate_price_tracking_systems.application.ports.event_publisher import EventPublisher
+from real_estate_price_tracking_systems.application.ports.known_listings import KnownListings
 from real_estate_price_tracking_systems.application.ports.lifecycle_repository import (
     ExpiryCandidate,
     LifecycleRepository,
@@ -26,6 +27,7 @@ __all__ = [
     "CrawlRunRepository",
     "EventPublisher",
     "ExpiryCandidate",
+    "KnownListings",
     "LifecycleRepository",
     "ListingObservation",
     "ListingRepository",
