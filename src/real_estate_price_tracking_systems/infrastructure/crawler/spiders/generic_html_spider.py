@@ -103,7 +103,7 @@ class GenericHtmlSpider(Spider):
         self, context: Selector, selector_str: str, is_list: bool = False
     ) -> Any:
         """One selector: ``json:<sel> -> <path>``, ``::attr(x)`` / ``@x`` on the node itself,
-        XPath (``/``, ``./``) or CSS. Text selectors join their non-empty tokens."""
+        XPath (``/``, ``./`` or a parenthesised expression such as ``(//a)[3]``) or CSS. Text selectors join their non-empty tokens."""
         try:
             if selector_str.startswith("json:"):
                 return self._embedded_json(context, selector_str)
@@ -114,7 +114,7 @@ class GenericHtmlSpider(Spider):
                 value = _clean(context.attrib.get(own_attr))
                 return [value] if is_list and value else value
 
-            is_xpath = selector_str.startswith(("/", "./"))
+            is_xpath = selector_str.startswith(("/", "./", "("))
             result = context.xpath(selector_str) if is_xpath else context.css(selector_str)
             tokens = [t.strip() for t in result.getall() if t and t.strip()]
             if is_list:
@@ -294,7 +294,7 @@ class GenericHtmlSpider(Spider):
                 except ValueError as exc:
                     logger.error("Error parsing embedded JSON feed: %s", exc)
             return [], True
-        if items_path.startswith(("/", "./")):
+        if items_path.startswith(("/", "./", "(")):
             return list(selector.xpath(items_path)), False
         return list(selector.css(items_path)), False
 

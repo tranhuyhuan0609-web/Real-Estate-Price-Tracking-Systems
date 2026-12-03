@@ -419,6 +419,13 @@ def test_a_regex_selector_works_as_a_detail_page_field() -> None:
     assert GenericHtmlSpider(config).detail_cfg.fields["lat"].startswith("regex:")
 
 
+def test_a_parenthesised_xpath_is_an_xpath_not_css() -> None:
+    """`(//a)[3]` is the usual way to take the n-th match across the page; it starts with "("."""
+    page = Selector(text="<div class='bc'><a>Bán</a><a>Hà Nội</a><a>Gia Lâm</a></div>")
+    assert spider()._extract_selector_value(page, "(//div[@class='bc']//a)[3]/text()") == "Gia Lâm"
+    assert spider()._extract_selector_value(page, "(//a)[2]/text()") == "Hà Nội"
+
+
 # --- factory ---------------------------------------------------------------------------------
 
 

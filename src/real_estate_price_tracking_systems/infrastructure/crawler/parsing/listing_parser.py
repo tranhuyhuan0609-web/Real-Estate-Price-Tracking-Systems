@@ -471,11 +471,17 @@ def positive(value: float | None) -> float | None:
     return value if value is not None and value > 0 else None
 
 
+_INVISIBLE = re.compile(r"[​-‏‪-‮﻿]")
+
+
 def dedupe_repeated_name(raw: Any) -> str | None:
     """A name scraped twice from one node ("Nguyễn An Nguyễn An") is collapsed."""
-    if not raw or not str(raw).strip():
+    if not raw:
         return None
-    name = str(raw).strip()
+    # Some portals wrap names in invisible direction marks (U+200E), which strip() keeps.
+    name = _INVISIBLE.sub("", str(raw)).strip()
+    if not name:
+        return None
     words = name.split()
     half = len(words) // 2
     if len(words) >= 2 and len(words) % 2 == 0 and words[:half] == words[half:]:

@@ -84,3 +84,13 @@ def test_a_monthly_price_makes_a_sale_section_listing_a_rental(seed_row: dict[st
     ]:
         item = parse(mogi, price_text=price)
         assert item.category is expected, price
+
+
+def test_invisible_direction_marks_are_removed_from_advertiser_names() -> None:
+    from real_estate_price_tracking_systems.infrastructure.crawler.parsing.listing_parser import (
+        dedupe_repeated_name,
+    )
+
+    assert dedupe_repeated_name("‎Nguyễn Văn A‏") == "Nguyễn Văn A"
+    assert dedupe_repeated_name("‎ ‏") is None
+    assert dedupe_repeated_name("An An") == "An"  # the repeated-name rule still applies
