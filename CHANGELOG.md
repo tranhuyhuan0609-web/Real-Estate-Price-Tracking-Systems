@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
+and versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - Production ready
+
+### Added
+- Prometheus metrics, heartbeats and Docker healthchecks for every service; eight alert rules
+  delivered to Telegram through Alertmanager (opt-in `monitoring` profile).
+- Daily PostgreSQL and MongoDB backups, written atomically, with a `BackupStale` alert.
+- Kafka SASL/TLS support.
+- CI: lint, format, strict typing and a coverage gate; integration tests including the end-to-end
+  pipeline; Docker image build with a check that `requirements.lock` is in step with `uv.lock`.
+- Architecture overview and operations runbook.
+
+### Fixed
+- The Docker image lacked a dependency because `requirements.lock` was not regenerated; a contract
+  test and a CI step now prevent it.
+
+## [0.3.0] - End-to-end pipeline
+
+### Added
+- Silver/Gold ingestion: one transaction per batch, stale-event protection, feed membership,
+  deterministic lock order, no deadlocks between workers.
+- DLQ archive in MongoDB and replay from MongoDB or Kafka.
+- Scheduler with a pure scheduling policy, per-feed lifecycle and PostgreSQL advisory-lock leader
+  election; ADR 0002 (portals vs feeds).
+- Composition root, operator CLI, scheduler and worker entrypoints, Docker image and compose
+  services; an end-to-end test through real Kafka, PostGIS and MongoDB.
+
+### Fixed
+- The Postgres healthcheck reported healthy while the init server was still running, so `migrate`
+  was refused; it now checks TCP.
+
+## [0.2.0] - Crawling and Bronze
+
+### Added
+- Vietnamese text parsers (prices, areas, phones, dates, e-mails, road width, legal status).
+- `ListingParser`, a config-driven REST spider with retries, proxy rotation and cooldown, and an HTML
+  spider with detail pages; golden tests on captured, anonymised pages (mogi, homedy, cafeland).
+- Crawl use case with a health gate: a blocked, truncated or empty full sweep is marked `failed`.
+- Idempotent Kafka producer; at-least-once consumer framework; Bronze layer in MongoDB.
+
+## [0.1.0] - Foundations
+
+### Added
+- Project skeleton, tooling and CI; local Kafka, PostGIS and MongoDB with Docker Compose.
+- Typed settings, domain model, administrative data and address parser, declarative site configs.
+- Alembic-managed schema with monthly price-history partitions and Gold materialized views;
+  `sql/init.sql` generated from the migrations and checked in CI (ADR 0001).
+- PostgreSQL repositories behind application ports.

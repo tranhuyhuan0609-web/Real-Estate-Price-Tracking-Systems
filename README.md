@@ -3,6 +3,8 @@
 [![CI](https://github.com/tranhuyhuan0609-web/Real-Estate-Price-Tracking-Systems/actions/workflows/ci.yml/badge.svg)](https://github.com/tranhuyhuan0609-web/Real-Estate-Price-Tracking-Systems/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![Coverage: 80%+](https://img.shields.io/badge/coverage-%E2%89%A580%25-brightgreen)
+[![Release](https://img.shields.io/github/v/release/tranhuyhuan0609-web/Real-Estate-Price-Tracking-Systems)](https://github.com/tranhuyhuan0609-web/Real-Estate-Price-Tracking-Systems/releases)
 
 Event-driven pipeline that crawls Vietnamese real estate listing sites, tracks price changes over
 time and computes ward-level price statistics.
@@ -18,20 +20,39 @@ YAML site configs -> Scheduler -> Spiders -> Kafka -> Bronze (MongoDB, raw paylo
 - **At-least-once delivery** with a dead letter queue and replay
 - **Declarative sites:** adding a listing site means adding one YAML file
 
-## Status
+## Quick start
 
-Built in public, one pull request per milestone. See the
-[pull requests](https://github.com/tranhuyhuan0609-web/Real-Estate-Price-Tracking-Systems/pulls?q=is%3Apr)
-for the reasoning behind each step.
+Requires Docker with Compose v2.
 
-| Milestone | Scope | Status |
-|---|---|---|
-| Day 1 | Project skeleton, tooling, CI | done |
-| Day 2 | Local Kafka, PostGIS and MongoDB with Docker Compose | done |
-| v0.1.0 | Settings, domain model, site configs, database schema | planned |
-| v0.2.0 | Parsers, spiders, Kafka, Bronze layer | planned |
-| v0.3.0 | Silver/Gold ingestion, scheduler, end-to-end pipeline | planned |
-| v1.0.0 | Monitoring, Telegram alerts, backups, docs | planned |
+```bash
+cp .env.example .env    # then set POSTGRES_PASSWORD and MONGO_PASSWORD
+make up                 # builds the image; Kafka, PostGIS, MongoDB, scheduler and workers
+make ps                 # every service "healthy"
+make logs S=scheduler
+```
+
+Feeds run on their schedule (full sweeps at fixed times). To see data immediately, trigger a crawl:
+
+```bash
+docker compose --env-file .env -f docker/docker-compose.yml exec scheduler \
+  python -m real_estate_price_tracking_systems.entrypoints.cli crawl --site mogi --mode incremental
+```
+
+Then look at the result:
+
+```bash
+docker compose --env-file .env -f docker/docker-compose.yml exec postgres sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from listings"'
+```
+
+`make up-monitoring` adds Prometheus (http://localhost:17104) and Alertmanager (Telegram alerts).
+
+## Documentation
+
+- [Architecture](docs/architecture.md): layers, data flow, guarantees
+- [Operations runbook](docs/runbook.md): running, replaying the DLQ, alerts, backups
+- [Decisions](docs/adr/): migrations as the single schema source; portals vs feeds
+- [Changelog](CHANGELOG.md)
 
 ## Development
 
@@ -39,11 +60,12 @@ Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) (it insta
 
 ```bash
 make install    # uv sync --frozen
-make check      # ruff + mypy (strict) + pytest - the same checks CI runs
+make check      # ruff + mypy (strict) + pytest with coverage - what CI runs
+make test-integration   # needs Docker: PostGIS, MongoDB and Kafka in throwaway containers
 make format     # apply ruff fixes and formatting
 ```
 
-Without `make` (e.g. Windows): `uv sync --frozen`, `uv run ruff check src tests`, `uv run mypy`, `uv run pytest`.
+Without `make` (e.g. Windows): `uv sync --frozen`, `uv run ruff check src tests migrations scripts`, `uv run mypy`, `uv run pytest`.
 
 ## Local infrastructure
 
@@ -51,7 +73,7 @@ Requires Docker with Compose v2.
 
 ```bash
 cp .env.example .env    # then set MONGO_PASSWORD and POSTGRES_PASSWORD
-make up                 # Kafka (KRaft), Kafka UI, PostGIS, MongoDB
+make up                 # the whole stack
 make ps                 # every service should be "healthy"
 make logs S=kafka       # follow one service
 make down               # stop; data volumes are kept
