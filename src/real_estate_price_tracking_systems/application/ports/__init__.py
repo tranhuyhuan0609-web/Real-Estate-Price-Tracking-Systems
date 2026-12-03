@@ -13,6 +13,10 @@ from real_estate_price_tracking_systems.application.ports.listing_repository imp
     ListingObservation,
     ListingRepository,
 )
+from real_estate_price_tracking_systems.application.ports.listing_verifier import (
+    ListingVerifier,
+    Liveness,
+)
 from real_estate_price_tracking_systems.application.ports.spider import Spider
 
 __all__ = [
@@ -23,5 +27,7 @@ __all__ = [
     "LifecycleRepository",
     "ListingObservation",
     "ListingRepository",
+    "ListingVerifier",
+    "Liveness",
     "Spider",
 ]
