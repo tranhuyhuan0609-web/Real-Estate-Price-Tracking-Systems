@@ -2,6 +2,33 @@
 #   docker compose --env-file .env -f docker/docker-compose.yml up -d
 # Every port is bound to 127.0.0.1: nothing is reachable from other machines.
 
+# One image runs every application service; the command picks the entrypoint.
+x-app: &app
+  image: real-estate-tracker:local
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  restart: unless-stopped
+  environment: &app-env
+    # Inside the compose network the services are reached by name, not by the host ports.
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: ${POSTGRES_USER:-huyhuan}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    POSTGRES_DB: ${POSTGRES_DB:-Property_data}
+    MONGO_HOST: mongo
+    MONGO_PORT: "27017"
+    MONGO_USER: ${MONGO_USER:-huyhuan}
+    MONGO_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}
+    MONGO_DB: ${MONGO_DB:-Property_data}
+    KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    KAFKA_RAW_TOPIC: ${KAFKA_RAW_TOPIC:-Property_data.raw_events}
+    KAFKA_DLQ_TOPIC: ${KAFKA_DLQ_TOPIC:-Property_data.dlq_events}
+    KAFKA_GROUP_BRONZE: ${KAFKA_GROUP_BRONZE:-bds_bronze_mongo_groups}
+    KAFKA_GROUP_SILVER_GOLD: ${KAFKA_GROUP_SILVER_GOLD:-bds_silver_gold_pg_groups}
+    KAFKA_GROUP_DLQ_WRITER: ${KAFKA_GROUP_DLQ_WRITER:-bds_dlq_writer_groups}
+    CRAWLER_LOG_LEVEL: ${CRAWLER_LOG_LEVEL:-INFO}
+
 # Fixed project name: volume names derive from it (see docs/naming.md).
 name: real-estate-price-tracking-systems
 
@@ -88,7 +115,9 @@ services:
       # Runs once, when the data volume is empty. Generated from migrations/ (make schema).
       - ../sql/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      # -h 127.0.0.1 forces TCP: while init.sql runs, the image starts a temporary server that listens
+      # on the unix socket only, and a socket check would report "healthy" before the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -110,6 +139,64 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  # ------------------------------------------------------------------ application
+  migrate:
+    # One-shot: bring an existing database to the latest revision. A new volume was created from
+    # sql/init.sql (already at head), so this is then a no-op.
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  config-sync:
+    # One-shot: mirror configs/sites/*.yaml into crawler_configs before anything schedules a crawl.
+    <<: *app
+    restart: "no"
+    command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.cli", "sync-configs"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *app
+    command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.scheduler"]
+    depends_on:
+      config-sync:
+        condition: service_completed_successfully
+      kafka-setup:
+        condition: service_completed_successfully
+      mongo:
+        condition: service_healthy
+
+  bronze-worker:
+    <<: *app
+    command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.bronze_worker"]
+    depends_on:
+      kafka-setup:
+        condition: service_completed_successfully
+      mongo:
+        condition: service_healthy
+
+  silver-gold-worker:
+    <<: *app
+    command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.silver_gold_worker"]
+    depends_on:
+      config-sync:
+        condition: service_completed_successfully
+      kafka-setup:
+        condition: service_completed_successfully
+
+  dlq-worker:
+    <<: *app
+    command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.dlq_worker"]
+    depends_on:
+      kafka-setup:
+        condition: service_completed_successfully
+      mongo:
+        condition: service_healthy
 
 volumes:
   kafka_data:
