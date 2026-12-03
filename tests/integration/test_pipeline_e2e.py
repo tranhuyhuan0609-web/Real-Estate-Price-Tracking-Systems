@@ -238,7 +238,9 @@ async def test_an_incomplete_sweep_never_expires_listings(
 
     portal.set_catalog(listing(1))  # the portal now shows far less than the full catalogue ...
     config = (await app.config_repo.get_config("e2e")).model_copy(deep=True)
-    capped = config.pagination.model_copy(update={"max_pages_incremental": 1, "max_pages_full_sweep": 1})
+    capped = config.pagination.model_copy(
+        update={"max_pages_incremental": 1, "max_pages_full_sweep": 1}
+    )
     await app.config_repo.update_config("e2e", config.model_copy(update={"pagination": capped}))
     portal.set_catalog(listing(1), listing(2))  # ... and the page budget stops the sweep early
 
