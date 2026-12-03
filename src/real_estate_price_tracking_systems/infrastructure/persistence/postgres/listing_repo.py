@@ -1,16 +1,23 @@
 """PostgreSQL repository for the Silver (listings, details, advertisers) and Gold (price history)
 layers.
 
-A batch is written in one transaction. For each observation the listing row is locked
-(``SELECT ... FOR UPDATE``), :func:`plan_write` (pure, no I/O) decides what to write from the
-locked row, and the statements are executed.
+A batch is written in one transaction:
+
+1. one ``SELECT ... FOR UPDATE`` locks every listing of the batch, in ``listing_key`` order, so two
+   workers whose batches overlap take their locks in the same order and cannot deadlock;
+2. for each observation, :func:`plan_write` (pure, no I/O) decides what to write from the locked
+   row: insert, update (maybe with a price change) or a stale event that must not roll state back;
+3. all writes go through psycopg's pipeline mode, without a network round trip per statement.
+
+Several observations of the same listing in one batch are applied in order: the in-memory row is
+advanced after each one (:func:`advance_row`), exactly as the database row would be.
 """
 
 import json
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from psycopg import AsyncCursor
@@ -93,6 +100,36 @@ def plan_write(
         plan.update_price = plan.price_changed = True  # price withdrawn ("liên hệ")
         plan.price_status = "contact"
     return plan
+
+
+def advance_row(row: Row | None, plan: WritePlan, t: datetime | None) -> Row:
+    """The row as it is after ``plan`` was applied (for the next observation of the same key)."""
+    seen = t or datetime.now(UTC)
+    if row is None:
+        return {
+            "current_price_vnd": plan.price,
+            "current_price_per_m2": plan.price_m2,
+            "price_status": plan.price_status,
+            "status": "active",
+            "advertiser_id": plan.advertiser_id,
+            "first_seen_at": seen,
+            "last_seen_at": seen,
+        }
+    new = dict(row)
+    if t is not None and (new.get("first_seen_at") is None or t < new["first_seen_at"]):
+        new["first_seen_at"] = t
+    if plan.stale:
+        return new
+    new["last_seen_at"] = max(filter(None, (new.get("last_seen_at"), seen)))
+    new["status"] = "active"
+    new["advertiser_id"] = plan.advertiser_id or new.get("advertiser_id")
+    if plan.update_price:
+        new.update(
+            current_price_vnd=plan.price,
+            current_price_per_m2=plan.price_m2,
+            price_status=plan.price_status,
+        )
+    return new
 
 
 def _history(item: ParsedListingItem, status: str, diff: Any, diff_pct: Any) -> dict[str, Any]:
@@ -191,20 +228,29 @@ class PgListingRepository(ListingRepository):
         self, batch: Sequence[ListingObservation]
     ) -> list[tuple[bool, bool]]:
         """Ingest a batch in one transaction; results follow the input order."""
-        results: list[tuple[bool, bool]] = []
+        if not batch:
+            return []
+        # sorted() is stable: observations of one listing keep their input order.
+        ordered = sorted(enumerate(batch), key=lambda pair: pair[1].item.listing_key)
+        results: list[tuple[bool, bool]] = [(False, False)] * len(batch)
+        keys = sorted({obs.item.listing_key for obs in batch})
         async with (
             self.pool.connection() as conn,
             conn.transaction(),
             conn.cursor(row_factory=dict_row) as cur,
         ):
-            for obs in batch:
-                results.append(await self._apply(cur, obs))
+            await cur.execute(q.LOCK_LISTINGS, {"keys": keys})
+            rows: dict[str, Row] = {r["listing_key"]: r for r in await cur.fetchall()}
+            async with conn.pipeline():
+                for index, obs in ordered:
+                    results[index] = await self._apply(cur, rows, obs)
         return results
 
-    async def _apply(self, cur: AsyncCursor[Any], obs: ListingObservation) -> tuple[bool, bool]:
+    async def _apply(
+        self, cur: AsyncCursor[Any], rows: dict[str, Row], obs: ListingObservation
+    ) -> tuple[bool, bool]:
         item, t = obs.item, obs.event_time
-        await cur.execute(q.LOCK_LISTINGS, {"keys": [item.listing_key]})
-        row = await cur.fetchone()
+        row = rows.get(item.listing_key)
 
         adv = _advertiser_params(item.advertiser)
         plan = plan_write(row, item, t, adv["id"] if adv else None)
@@ -216,6 +262,7 @@ class PgListingRepository(ListingRepository):
                 {"key": item.listing_key, "t": t, "published_at": item.published_at},
             )
             await self._record_feed(cur, obs)
+            rows[item.listing_key] = advance_row(row, plan, t)
             return False, False
 
         if adv is not None:
@@ -232,6 +279,7 @@ class PgListingRepository(ListingRepository):
                 {**plan.history, "key": item.listing_key, "run": obs.crawl_run_id, "t": t},
             )
         await self._record_feed(cur, obs)
+        rows[item.listing_key] = advance_row(row, plan, t)
         return plan.is_new, plan.price_changed
 
     @staticmethod
