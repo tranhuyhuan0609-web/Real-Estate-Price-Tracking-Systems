@@ -6,7 +6,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- `batdongsan` feed (batdongsan.com.vn) with district, coordinates and legal status from the detail page; `regex:` selectors for values inside script text.
+- `batdongsan` feed (batdongsan.com.vn, **disabled**: Cloudflare challenges this client) with district, coordinates and legal status from the detail page; `regex:` selectors for values inside script text.
 
 ### Fixed
 - An XPath that starts with `(`, such as `(//a)[3]`, was treated as CSS by the HTML spider.
