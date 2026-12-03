@@ -58,4 +58,5 @@ detail_page:
       đăng')]]/span[2]/text(), span.date::text, .prop-date::text, .date::text
     legal_status: //div[contains(@class, 'info-attr')][span[contains(text(), 'Pháp
       lý')]]/span[2]/text()
+    city_name: div.address::text
     breadcrumb: .breadcrumb *::text, ol.breadcrumb *::text

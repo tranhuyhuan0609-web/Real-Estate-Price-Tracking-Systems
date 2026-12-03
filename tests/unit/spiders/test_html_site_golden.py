@@ -47,6 +47,7 @@ EXPECTED_DETAIL: dict[str, dict[str, Any]] = {
         "media_min": 10,
         "city": "Thành phố Hồ Chí Minh",
         "district": "Quận 1",
+        "ward": "Phường Bến Nghé",
     },
     "homedy": {
         "published_at": datetime(2026, 11, 2, tzinfo=VN),
@@ -54,6 +55,7 @@ EXPECTED_DETAIL: dict[str, dict[str, Any]] = {
         "media_min": 0,
         "city": "Thành phố Đà Nẵng",
         "district": "Quận Sơn Trà",
+        "ward": "Phường An Hải Bắc",
     },
     "batdongsan": {
         "published_at": datetime(2026, 12, 3, tzinfo=VN),
@@ -103,6 +105,7 @@ async def test_detail_page_enrichment(site_id: str, serve: Callable[[Handler], N
         want["city"],
         want["district"],
     )
+    assert first.details.ward_name == want.get("ward")
     # the other cards' detail pages 404: their list data is kept, and each failure is counted
     assert spider.detail_errors == len(items) - 1
     assert all(item.current_price_vnd for item in items)

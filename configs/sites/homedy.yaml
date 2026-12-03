@@ -58,4 +58,5 @@ detail_page:
       .date::text
     media_list: .gallery-item img::attr(data-src), .gallery-item img::attr(src), .swiper-slide
       img::attr(src)
+    city_name: 'join: div.address > span::text'
     breadcrumb: .breadcrumb *::text, ol.breadcrumb *::text

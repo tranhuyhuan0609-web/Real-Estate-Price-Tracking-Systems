@@ -79,6 +79,8 @@ def selector_errors(fields: dict[str, str]) -> list[str]:
             if part.startswith("regex:"):
                 errors.extend(_regex_selector_errors(field, part))
                 continue
+            if part.startswith("join:"):
+                part = part[len("join:") :].strip()
             if part.startswith(("json:", "::attr(", "@")):
                 continue  # embedded-JSON paths and bare attribute shortcuts are not selectors
             try:
