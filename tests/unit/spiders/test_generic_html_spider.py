@@ -431,3 +431,15 @@ def test_a_parenthesised_xpath_is_an_xpath_not_css() -> None:
 
 def test_factory_creates_the_html_spider() -> None:
     assert isinstance(create_spider(make_config()), GenericHtmlSpider)
+
+
+def test_a_join_selector_joins_the_texts_of_several_elements() -> None:
+    spider = GenericHtmlSpider(make_config())
+    page = Selector(
+        text="<div class='a'><b>Phường X</b>, <b> Quận Y</b> <b></b><b>Hà Nội</b></div>"
+    )
+
+    assert (
+        spider._extract_selector_value(page, "join: div.a > b::text") == "Phường X, Quận Y, Hà Nội"
+    )
+    assert spider._extract_selector_value(page, "join: div.none > b::text") is None

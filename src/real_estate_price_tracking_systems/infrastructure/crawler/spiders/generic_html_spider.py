@@ -54,6 +54,8 @@ class GenericHtmlSpider(Spider):
     * ``::attr(name)`` or ``@name`` to read an attribute of the card itself;
     * ``json:<selector> -> <path>``, or ``regex:<selector> -> <pattern>`` for a value inside script
       text that is not JSON (the first capture group is the value);
+    * ``join:<selector>`` for text spread over several elements (``<span>Phường X</span>,
+      <span>Quận Y</span>``): the non-empty texts, joined with ", ";
     * several of the above separated by commas, tried in order until one yields a value.
 
     How a crawl ended is reported like the API spider: ``aborted_reason`` for an error or a block
@@ -99,7 +101,7 @@ class GenericHtmlSpider(Spider):
             return None
         selector_str = selector_str.strip()
 
-        if "," in selector_str and not selector_str.startswith(("json:", "regex:")):
+        if "," in selector_str and not selector_str.startswith(("json:", "regex:", "join:")):
             parts = [p.strip() for p in _SELECTOR_SPLIT.split(selector_str) if p.strip()]
             if len(parts) > 1:
                 for part in parts:
@@ -120,6 +122,11 @@ class GenericHtmlSpider(Spider):
                 return self._embedded_json(context, selector_str)
             if selector_str.startswith("regex:"):
                 return self._regex_value(context, selector_str)
+            if selector_str.startswith("join:"):
+                tokens = self._extract_single_selector(
+                    context, selector_str[5:].strip(), is_list=True
+                )
+                return ", ".join(tokens) if tokens else None
             own_attr = _own_attribute(selector_str)
             if own_attr is not None:
                 value = _clean(context.attrib.get(own_attr))
