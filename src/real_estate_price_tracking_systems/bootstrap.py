@@ -34,6 +34,9 @@ from real_estate_price_tracking_systems.application.use_cases.sync_site_configs 
     SyncSiteConfigsUseCase,
 )
 from real_estate_price_tracking_systems.infrastructure.config import Settings, load_settings
+from real_estate_price_tracking_systems.infrastructure.crawler.listing_verifier import (
+    HttpListingVerifier,
+)
 from real_estate_price_tracking_systems.infrastructure.crawler.spiders import create_spider
 from real_estate_price_tracking_systems.infrastructure.messaging.clean_consumer import (
     CleanEventProcessorService,
@@ -115,6 +118,8 @@ class AppContainer:
             await self.pg_pool.close()
         if "bronze_repo" in self.__dict__:
             await self.bronze_repo.close()
+        if "listing_verifier" in self.__dict__:
+            await self.listing_verifier.close()
         if "leader_lock" in self.__dict__:
             await self.leader_lock.close()
         if "mongo_client" in self.__dict__:
@@ -193,8 +198,12 @@ class AppContainer:
         return StoreBronzeUseCase(bronze_repo=self.bronze_repo)
 
     @cached_property
+    def listing_verifier(self) -> HttpListingVerifier:
+        return HttpListingVerifier()
+
+    @cached_property
     def apply_lifecycle_uc(self) -> ApplyLifecycleUseCase:
-        return ApplyLifecycleUseCase(repo=self.lifecycle_repo)
+        return ApplyLifecycleUseCase(repo=self.lifecycle_repo, verifier=self.listing_verifier)
 
     @cached_property
     def sync_site_configs_uc(self) -> SyncSiteConfigsUseCase:

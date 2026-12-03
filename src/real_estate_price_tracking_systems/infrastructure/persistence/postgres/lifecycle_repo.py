@@ -26,15 +26,6 @@ _INCREMENT_MISSING = """
       AND l.status = 'active'
       AND l.last_seen_at < %(started)s
 """
-_EXPIRE = """
-    UPDATE listings l
-    SET status = 'expired', ended_at = NOW()
-    FROM listing_feeds f
-    WHERE f.listing_key = l.listing_key
-      AND f.site_id = %(feed)s
-      AND l.status = 'active'
-      AND l.missing_count >= %(max)s
-"""
 _RECENT_SWEEPS = """
     SELECT items_scraped FROM crawl_runs
     WHERE site_id = %(feed)s AND run_mode = 'full_sweep' AND status = 'completed'
@@ -121,22 +112,6 @@ class PgLifecycleRepository(LifecycleRepository):
     async def mark_lifecycle_applied(self, crawl_run_id: str) -> None:
         async with self.pool.connection() as conn:
             await conn.execute(_MARK_APPLIED, (crawl_run_id,))
-
-    async def apply_lifecycle_transaction(
-        self,
-        site_id: str,
-        started_at: datetime,
-        crawl_run_id: str,
-        max_missing_count: int = 3,
-    ) -> dict[str, int]:
-        """Count missing listings, expire those at the threshold and mark the run, atomically."""
-        async with self.pool.connection() as conn, conn.transaction(), conn.cursor() as cur:
-            await cur.execute(_INCREMENT_MISSING, {"feed": site_id, "started": started_at})
-            incremented = cur.rowcount
-            await cur.execute(_EXPIRE, {"feed": site_id, "max": max_missing_count})
-            expired = cur.rowcount
-            await cur.execute(_MARK_APPLIED, (crawl_run_id,))
-        return {"incremented": incremented, "expired": expired}
 
     async def ensure_history_partitions(self, months_ahead: int = 2) -> int:
         """Create the monthly ``listing_price_history`` partitions up to ``months_ahead``."""

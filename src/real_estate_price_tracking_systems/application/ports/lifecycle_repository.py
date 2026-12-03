@@ -20,16 +20,6 @@ class LifecycleRepository(Protocol):
 
     async def get_run_details(self, crawl_run_id: str) -> dict[str, Any] | None: ...
 
-    async def apply_lifecycle_transaction(
-        self,
-        site_id: str,
-        started_at: datetime,
-        crawl_run_id: str,
-        max_missing_count: int = 3,
-    ) -> dict[str, int]:
-        """Expire listings of this feed that a complete sweep no longer saw."""
-        ...
-
     async def get_recent_full_sweep_items(
         self, site_id: str, before: datetime, limit: int = 3
     ) -> list[int]:
