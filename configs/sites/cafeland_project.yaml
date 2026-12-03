@@ -8,7 +8,7 @@ schedule_times:
 - 08:00
 - '14:00'
 - '20:00'
-interval_seconds: null
+interval_seconds: 7200
 request:
   url: https://nhadat.cafeland.vn/du-an-dang-ban/page-{page}/  # /du-an/ was removed (404) in 2026-11
   method: GET
@@ -29,6 +29,7 @@ rate_limit:
   download_delay_sec: 0.5
   timeout_sec: 15.0
   retry_times: 3
+  concurrent_requests: 4
 response_mapping:
   items_path: div.row-item
   fields:

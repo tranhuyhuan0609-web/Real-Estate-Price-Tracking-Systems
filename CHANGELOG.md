@@ -3,6 +3,17 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- A sale that mentions a tenancy ("Bán ..., đang cho thuê") is no longer stored as a rental, and a
+  price quoted per month makes a listing a rental.
+
+### Changed
+- HTML feeds fetch detail pages four at a time (about 3.5 times faster) and every feed now also runs
+  incrementally on an interval (30 minutes for meeyland, 2 hours for HTML feeds), in addition to its
+  daily full sweeps.
+
 ## [1.1.0]
 
 ### Added
