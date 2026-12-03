@@ -58,6 +58,15 @@ UPDATE_LISTING = """
     WHERE listing_key = %(key)s
 """
 
+# Out-of-order event: may only widen the observed window and fill a missing published_at.
+WIDEN_STALE_LISTING = """
+    UPDATE listings SET
+        first_seen_at = LEAST(first_seen_at, %(t)s),
+        published_at = COALESCE(published_at, %(published_at)s)
+    WHERE listing_key = %(key)s
+      AND (first_seen_at > %(t)s OR (published_at IS NULL AND %(published_at)s::timestamptz IS NOT NULL))
+"""
+
 INSERT_DETAILS = """
     INSERT INTO listing_details (
         listing_key, url, title, description, city_name, district_name, ward_name,

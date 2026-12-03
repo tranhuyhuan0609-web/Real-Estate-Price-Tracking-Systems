@@ -35,6 +35,7 @@ Row = dict[str, Any]  # locked listings row, as selected by LOCK_LISTINGS
 class WritePlan:
     """What one observation does to its listing."""
 
+    stale: bool = False  # an older event than what is stored: must not roll anything back
     is_new: bool = False
     price_changed: bool = False
     update_price: bool = False
@@ -45,7 +46,12 @@ class WritePlan:
     history: dict[str, Any] | None = field(default=None)  # price-history row to insert
 
 
-def plan_write(row: Row | None, item: ParsedListingItem, advertiser_id: str | None) -> WritePlan:
+def plan_write(
+    row: Row | None,
+    item: ParsedListingItem,
+    event_time: datetime | None,
+    advertiser_id: str | None,
+) -> WritePlan:
     """Decide the writes for one observation from the current (locked) row. No I/O."""
     has_price = bool(item.current_price_vnd and item.current_price_vnd > 0)
     if row is None:
@@ -58,6 +64,11 @@ def plan_write(row: Row | None, item: ParsedListingItem, advertiser_id: str | No
             advertiser_id=advertiser_id,
             history=_history(item, PriceStatus.INITIAL.value, 0, 0) if has_price else None,
         )
+
+    last_seen = row.get("last_seen_at")
+    if event_time is not None and last_seen is not None and event_time < last_seen:
+        # DLQ replay or backlog: the newest observation already won. Never roll state back.
+        return WritePlan(stale=True)
 
     plan = WritePlan(advertiser_id=advertiser_id)
     # Keep the known advertiser when this crawl only saw a masked or missing phone.
@@ -196,10 +207,18 @@ class PgListingRepository(ListingRepository):
         row = await cur.fetchone()
 
         adv = _advertiser_params(item.advertiser)
+        plan = plan_write(row, item, t, adv["id"] if adv else None)
+        if plan.stale:
+            # Older data must not touch the advertiser either: the upsert lets incoming values win.
+            logger.info("Ignoring stale event for '%s' (event_time=%s).", item.listing_key, t)
+            await cur.execute(
+                q.WIDEN_STALE_LISTING,
+                {"key": item.listing_key, "t": t, "published_at": item.published_at},
+            )
+            return False, False
+
         if adv is not None:
             await cur.execute(q.UPSERT_ADVERTISER, adv)
-        plan = plan_write(row, item, adv["id"] if adv else None)
-
         if row is None:
             await cur.execute(q.INSERT_LISTING, _listing_params(item, plan, t))
             await cur.execute(q.INSERT_DETAILS, _details_params(item))
