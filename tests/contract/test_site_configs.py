@@ -96,8 +96,11 @@ def test_html_selectors_compile(path: Path) -> None:
     # A malformed XPath does not fail at runtime: it silently extracts nothing.
     config = load_site_config(path)
     mapping = config.response_mapping
+    # When the cards are embedded JSON (items_path "json:..."), the list fields are JSON paths such
+    # as "attributes[0].value", not selectors; the detail page is still HTML.
+    fields = {} if mapping.items_path.startswith("json:") else mapping.fields
     errors = selector_errors(
-        {"items_path": mapping.items_path, **mapping.fields, **config.detail_page.fields}
+        {"items_path": mapping.items_path, **fields, **config.detail_page.fields}
     )
     assert not errors, "\n".join(errors)
 

@@ -6,9 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `nhatot`, `nhatot_hn` (same listing ids as nhatot) and `muaban` feeds. nhatot's public gateway returns ward and coordinates for every listing.
 - `batdongsan` feed (batdongsan.com.vn, **disabled**: Cloudflare challenges this client) with district, coordinates and legal status from the detail page; `regex:` selectors for values inside script text.
 
 ### Fixed
+- A price that implies more than 2 billion VND per m2 (an extra "000" at the source) is dropped instead of stored.
 - An XPath that starts with `(`, such as `(//a)[3]`, was treated as CSS by the HTML spider.
 - A sale that mentions a tenancy ("Bán ..., đang cho thuê") is no longer stored as a rental, and a
   price quoted per month makes a listing a rental.

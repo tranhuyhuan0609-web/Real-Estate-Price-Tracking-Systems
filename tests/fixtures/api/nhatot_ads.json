@@ -1,0 +1,445 @@
+{
+ "ads": [
+  {
+   "account_id": 1,
+   "account_name": "Nguyễn Văn A",
+   "account_oid": "00000000000000000000000000000000",
+   "ad_features": [],
+   "ad_id": 180305088,
+   "ad_labels": [],
+   "area": 105,
+   "area_name": "Quận 10",
+   "area_v2": 13105,
+   "body": "🔥 BÁN NHÀ KHU BIỆT THỰ 781 LÊ HỒNG PHONG, QUẬN 10 – GIẢM 4,5 TỶ – CHỈ CÒN 31,5 TỶ\n\n📍 Vị trí: 781/A3 Lê Hồng Phong, P.12, Quận 10 (nay là P. Hòa Hưng).\n\n✅ Diện tích: 5,2m x 27,8m – Công nhận 121m².\n\n✅ Kết cấu: Trệt, lửng, 3 lầu, sân thượng.\n\n💎 3 ƯU ĐIỂM ĐÁNG QUAN TÂM:\n\nKhu biệt thự nội bộ 781 Lê Hồng Phong, vị trí trung tâm Quận 10.\n\nGần Vạn Hạnh Mall, Bệnh viện Vạn Hạnh, trường học và nhiều tiện ích.\n\nNhà nhiều tầng, diện tích đất lớn, phù hợp ở, làm văn phòng hoặc khai thác kinh doanh.\n\n💰 Giá cũ: 36 tỷ.\n🔥 GIÁ MỚI: 31,5 TỶ – THƯƠNG LƯỢNG ÍT.\n\n📞 Liên hệ trực tiếp để nhận hình ảnh, video và hẹn lịch xem nhà.",
+   "business_days": [],
+   "category": 1020,
+   "category_name": "Nhà ở",
+   "company_ad": true,
+   "contain_videos": 2,
+   "cta_buttons": [],
+   "date": "28 giây trước",
+   "feature_params": {
+    "compare": {
+     "items": [
+      {
+       "id": "house_type",
+       "label": "Loại hình nhà ở",
+       "value": "Nhà ngõ, hẻm"
+      }
+     ]
+    },
+    "seo_structure": {
+     "items": [
+      {
+       "id": "size",
+       "label": "Diện tích sử dụng",
+       "value": "121 m²"
+      },
+      {
+       "id": "rooms",
+       "label": "Số phòng ngủ",
+       "value": "8 PN"
+      },
+      {
+       "id": "floors",
+       "label": "Tổng số tầng",
+       "value": "5"
+      }
+     ]
+    }
+   },
+   "fee_type": [],
+   "floors": 5,
+   "full_name": "Nguyễn Văn A",
+   "house_type": 3,
+   "image": "https://cdn.chotot.com/cewwwhaWLkVg_0fUtEbGd8-vxAQn7fvJyU0nvJ17jM0/preset:listing/plain/74a6576a76bd1feb8c1110336f41ed90-3012189124236264128.jpg",
+   "image_thumbnails": [
+    {
+     "image": "https://cdn.chotot.com/dBoaogLfTlFFkugo877BNW7EAJWaEXKiva1vg1vDIME/preset:view/plain/74a6576a76bd1feb8c1110336f41ed90-3012189124236264128.jpg",
+     "thumbnail": "https://cdn.chotot.com/cewwwhaWLkVg_0fUtEbGd8-vxAQn7fvJyU0nvJ17jM0/preset:listing/plain/74a6576a76bd1feb8c1110336f41ed90-3012189124236264128.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/DrnCvULcufZS2Cq6_HxepJ01X5e449qxEDq_rXMktSc/preset:view/plain/c722839b604e0d77adde994a6d1d328d-3012189124168427689.jpg",
+     "thumbnail": "https://cdn.chotot.com/AMfDViLCHeSo84RSTQ0zFVxKC5Z2H5QqvQhHhrIU4uA/preset:listing/plain/c722839b604e0d77adde994a6d1d328d-3012189124168427689.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/gmwk3MMPTaBa_4R3hLV89ocRNZAhqGRT4Dyjrydp4Ck/preset:view/plain/9f934da1bf1dca3a8d8719b47b321b5d-3012189124184626031.jpg",
+     "thumbnail": "https://cdn.chotot.com/GQ46h9BodUQgaE4DqLpAfT9zq6-hxZAC6DL3q_LjOrw/preset:listing/plain/9f934da1bf1dca3a8d8719b47b321b5d-3012189124184626031.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/4kdL3QsOa38cp2K_xT_rnKo1Gb1FVNq4qfyeXGFGbB8/preset:view/plain/9aa196fd4f781b65e9ed6b03252d3ac5-3012189124507075309.jpg",
+     "thumbnail": "https://cdn.chotot.com/HoJ2pj0v1SWdKYigh65-0_iQjp6QTh3cnUU1BznbaIY/preset:listing/plain/9aa196fd4f781b65e9ed6b03252d3ac5-3012189124507075309.jpg"
+    }
+   ],
+   "images": [
+    "https://cdn.chotot.com/dBoaogLfTlFFkugo877BNW7EAJWaEXKiva1vg1vDIME/preset:view/plain/74a6576a76bd1feb8c1110336f41ed90-3012189124236264128.jpg",
+    "https://cdn.chotot.com/DrnCvULcufZS2Cq6_HxepJ01X5e449qxEDq_rXMktSc/preset:view/plain/c722839b604e0d77adde994a6d1d328d-3012189124168427689.jpg",
+    "https://cdn.chotot.com/gmwk3MMPTaBa_4R3hLV89ocRNZAhqGRT4Dyjrydp4Ck/preset:view/plain/9f934da1bf1dca3a8d8719b47b321b5d-3012189124184626031.jpg",
+    "https://cdn.chotot.com/4kdL3QsOa38cp2K_xT_rnKo1Gb1FVNq4qfyeXGFGbB8/preset:view/plain/9aa196fd4f781b65e9ed6b03252d3ac5-3012189124507075309.jpg",
+    "https://cdn.chotot.com/_FCBd2s-jkvvYa9AcOSmXC3iwFfVuchVS7Y372IDdaM/preset:view/plain/99d5759e89cecea21f3fae8f968b1693-3012189125135809439.jpg"
+   ],
+   "inspection_images": [],
+   "is_block_similar_ads_other_agent": true,
+   "is_main_street": true,
+   "is_show_price_diff": false,
+   "is_zalo_show": true,
+   "label_campaigns": [],
+   "latitude": 10.772219,
+   "length": 27.8,
+   "list_id": 135996699,
+   "list_time": 1796282600482,
+   "living_size": 121,
+   "location": "10.7722186,106.6723963",
+   "location_id": "osm:W585932709",
+   "longitude": 106.67239,
+   "number_of_images": 5,
+   "orig_list_time": 1795404757000,
+   "original_price": 31500000000,
+   "original_price_string": "31,5 tỷ",
+   "params": [],
+   "price": 31500000000,
+   "price_million_per_m2": 260.33057,
+   "price_string": "31,5 tỷ",
+   "pty_characteristics": [],
+   "pty_map": "https://cdn.chotot.com/admincentre/location/10x7722186_106x6723963.jpg",
+   "pty_map_modifier": 0.0008,
+   "pty_map_v2": "https://cdn.chotot.com/admincentre/location/10x7722186_106x6723963_v2.jpg",
+   "region": 13,
+   "region_name": "Tp Hồ Chí Minh",
+   "region_name_v3": "TP Hồ Chí Minh",
+   "region_v2": 13000,
+   "rooms": 8,
+   "size": 121,
+   "size_unit_string": "m²",
+   "special_display": true,
+   "special_display_images": [
+    "https://cdn.chotot.com/DrnCvULcufZS2Cq6_HxepJ01X5e449qxEDq_rXMktSc/preset:view/plain/c722839b604e0d77adde994a6d1d328d-3012189124168427689.jpg",
+    "https://cdn.chotot.com/gmwk3MMPTaBa_4R3hLV89ocRNZAhqGRT4Dyjrydp4Ck/preset:view/plain/9f934da1bf1dca3a8d8719b47b321b5d-3012189124184626031.jpg",
+    "https://cdn.chotot.com/4kdL3QsOa38cp2K_xT_rnKo1Gb1FVNq4qfyeXGFGbB8/preset:view/plain/9aa196fd4f781b65e9ed6b03252d3ac5-3012189124507075309.jpg",
+    "https://cdn.chotot.com/_FCBd2s-jkvvYa9AcOSmXC3iwFfVuchVS7Y372IDdaM/preset:view/plain/99d5759e89cecea21f3fae8f968b1693-3012189125135809439.jpg"
+   ],
+   "specific_service_offered": [],
+   "state": "accepted",
+   "status": "active",
+   "stickyad_feature": "special_display",
+   "street_name": "Đường Lê Hồng Phong",
+   "streetnumber_display": 1,
+   "subject": "BÁN NHÀ KHU BIỆT THỰ 781 LÊ HỒNG PHONG, QUẬN 10 – GIẢM 4,5 TỶ",
+   "thumbnail_image": "https://cdn.chotot.com/cewwwhaWLkVg_0fUtEbGd8-vxAQn7fvJyU0nvJ17jM0/preset:listing/plain/74a6576a76bd1feb8c1110336f41ed90-3012189124236264128.jpg",
+   "toilets": 6,
+   "type": "s",
+   "unique_street_id": "3f080a02fac0308b604049560b2c341a",
+   "videos": [],
+   "ward": 9368,
+   "ward_name": "Phường 12",
+   "ward_name_v3": "Phường Hòa Hưng",
+   "webp_image": "https://cdn.chotot.com/S7uMM8tEpNeiJuPK-d0mEfoz8Ud0mz1VRxGLRN_1-uQ/preset:listing/plain/74a6576a76bd1feb8c1110336f41ed90-3012189124236264128.webp",
+   "width": 5.2
+  },
+  {
+   "account_id": 1,
+   "account_name": "Nguyễn Văn A",
+   "account_oid": "00000000000000000000000000000000",
+   "ad_features": [],
+   "ad_id": 180523608,
+   "ad_labels": [],
+   "area": 110,
+   "area_name": "Quận Gò Vấp",
+   "area_v2": 13110,
+   "body": "🏡 Giá : 3.55 tỷ ( giá cũ 3.9)\n✅ Bán nhà đường Bùi Quang Là P.12 Quận Gò Vấp\n📏 Diện tích: 4.1m x 5.4m, DTSD: 48m2\n🏠 Kết cấu: 1 trệt 1 lầu, 2PN, 2WC\n📍 Vị trí: Hẻm xe tải, nhà 2 mặt hẻm thoáng trước sau, khu dân cư an ninh, yên tĩnh\n🛍️ Tiện ích: Gần chợ, trường học, thuận tiện di chuyển các trục chính\nLH : ⓿❾❸❼.⓿⓿❷.⓿⓿❽",
+   "business_days": [],
+   "category": 1020,
+   "category_name": "Nhà ở",
+   "company_ad": true,
+   "contain_videos": 2,
+   "cta_buttons": [],
+   "date": "38 giây trước",
+   "feature_params": {
+    "compare": {
+     "items": [
+      {
+       "id": "property_legal_document",
+       "label": "Giấy tờ pháp lý",
+       "value": "Đã có sổ"
+      },
+      {
+       "id": "house_type",
+       "label": "Loại hình nhà ở",
+       "value": "Nhà ngõ, hẻm"
+      },
+      {
+       "id": "furnishing_sell",
+       "label": "Tình trạng nội thất",
+       "value": "Nội thất đầy đủ"
+      }
+     ]
+    },
+    "seo_structure": {
+     "items": [
+      {
+       "id": "size",
+       "label": "Diện tích sử dụng",
+       "value": "22,14 m²"
+      },
+      {
+       "id": "rooms",
+       "label": "Số phòng ngủ",
+       "value": "2 PN"
+      },
+      {
+       "id": "floors",
+       "label": "Tổng số tầng",
+       "value": "2"
+      },
+      {
+       "id": "furnishing_sell",
+       "label": "Tình trạng nội thất",
+       "value": "Nội thất đầy đủ"
+      }
+     ]
+    }
+   },
+   "fee_type": [],
+   "floors": 2,
+   "full_name": "Nguyễn Văn A",
+   "furnishing_sell": 2,
+   "house_type": 3,
+   "image": "https://cdn.chotot.com/zILK1V6quKFFbef8Q42Gu2cDBvg67QQ75Bx6eUiZVD8/preset:listing/plain/2db3d4704f4b8ce9cb48c71b16016f66-3013661817731077702.jpg",
+   "image_thumbnails": [
+    {
+     "image": "https://cdn.chotot.com/FKi7gFy2P_zCHwCV1-q5ZQQYJwvIqhnbvzLaTDO8aGs/preset:view/plain/2db3d4704f4b8ce9cb48c71b16016f66-3013661817731077702.jpg",
+     "thumbnail": "https://cdn.chotot.com/zILK1V6quKFFbef8Q42Gu2cDBvg67QQ75Bx6eUiZVD8/preset:listing/plain/2db3d4704f4b8ce9cb48c71b16016f66-3013661817731077702.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/cyWRHo3oqENJG_LL2di4F2OweVZ75DI5TSmmvrx7LTI/preset:view/plain/b3c240726c61a49fadfc52c4bea5917b-3013661913285756876.jpg",
+     "thumbnail": "https://cdn.chotot.com/DYk8FUKLuG-eVv4hlLOgtSV5gBCe5LUB6ACVTW9a17s/preset:listing/plain/b3c240726c61a49fadfc52c4bea5917b-3013661913285756876.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/EfkdupUb6egaD1DX4hj3wu99N4Su_Tr_yHYdJNPeMzU/preset:view/plain/29244e4ef34eebc683dfbc360fa026e8-3013661933378917958.jpg",
+     "thumbnail": "https://cdn.chotot.com/xV0DJQpE837VD12F-Qjs_iwV_LYWlIVvC9Qn92P56k4/preset:listing/plain/29244e4ef34eebc683dfbc360fa026e8-3013661933378917958.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/Q5jamvrughssbltLrL8_Z4D7j-BYgmUZOvWPHZF4iN8/preset:view/plain/ed42de404d18b82842509a69505376b4-3013661947423270749.jpg",
+     "thumbnail": "https://cdn.chotot.com/fH4ph3Jb-Rzdgv5FcwYWTkE7x4uCTfYg-1I0DiQ3nCE/preset:listing/plain/ed42de404d18b82842509a69505376b4-3013661947423270749.jpg"
+    }
+   ],
+   "images": [
+    "https://cdn.chotot.com/FKi7gFy2P_zCHwCV1-q5ZQQYJwvIqhnbvzLaTDO8aGs/preset:view/plain/2db3d4704f4b8ce9cb48c71b16016f66-3013661817731077702.jpg",
+    "https://cdn.chotot.com/cyWRHo3oqENJG_LL2di4F2OweVZ75DI5TSmmvrx7LTI/preset:view/plain/b3c240726c61a49fadfc52c4bea5917b-3013661913285756876.jpg",
+    "https://cdn.chotot.com/EfkdupUb6egaD1DX4hj3wu99N4Su_Tr_yHYdJNPeMzU/preset:view/plain/29244e4ef34eebc683dfbc360fa026e8-3013661933378917958.jpg",
+    "https://cdn.chotot.com/Q5jamvrughssbltLrL8_Z4D7j-BYgmUZOvWPHZF4iN8/preset:view/plain/ed42de404d18b82842509a69505376b4-3013661947423270749.jpg",
+    "https://cdn.chotot.com/IAfUPm-2Vl6RRGAJh0LOcTAp5Yfrdkhudh76RA0JY-w/preset:view/plain/dca91238f150ee29c62bb1e6583d58b7-3013661961888953821.jpg",
+    "https://cdn.chotot.com/uJk2JN-4YyJkWXBiYCbwSPE_zAenqcAHsL6p9VMMzH8/preset:view/plain/c7ecd390a745873a583f8f7814c45804-3013661976463595078.jpg",
+    "https://cdn.chotot.com/uZblsj6CzpcTLsRk0j7xli0x6xDWWZYYKKk5NI55F2o/preset:view/plain/85aca99c8b60651ec2e8bc3a7291b018-3013661992088729053.jpg",
+    "https://cdn.chotot.com/_c1TVwJ2bOgMVyPVPUSEqrDVhV3NgnyHN1Cq4Np1Hu4/preset:view/plain/deb5f1db190d42252d4cf831fe41973f-3013662008139765318.jpg",
+    "https://cdn.chotot.com/PS77pK9sZ5QbUCEWKJAIr66LRfuTQgil_flnGAkjLcE/preset:view/plain/fa0d2e44eeaa3fb27710832169a138f5-3013662023127810121.jpg"
+   ],
+   "inspection_images": [],
+   "is_main_street": true,
+   "is_show_price_diff": false,
+   "label_campaigns": [],
+   "latitude": 10.835113,
+   "length": 5.4,
+   "list_id": 136185869,
+   "list_time": 1796282590064,
+   "living_size": 48,
+   "location": "10.8351122,106.6396031",
+   "location_id": "osm:W624228854",
+   "longitude": 106.6396,
+   "number_of_images": 9,
+   "orig_list_time": 1796282585000,
+   "original_price": 3550000000,
+   "original_price_string": "3,55 tỷ",
+   "params": [],
+   "phone_hidden": true,
+   "price": 3550000000,
+   "price_million_per_m2": 160.34328,
+   "price_string": "3,55 tỷ",
+   "property_legal_document": 1,
+   "pty_characteristics": [],
+   "pty_map": "https://cdn.chotot.com/admincentre/location/10x835912_106x640403_c.jpg",
+   "pty_map_modifier": 0.0008,
+   "pty_map_v2": "https://cdn.chotot.com/admincentre/location/10x835912_106x640403_c_v2.jpg",
+   "region": 13,
+   "region_name": "Tp Hồ Chí Minh",
+   "region_name_v3": "TP Hồ Chí Minh",
+   "region_v2": 13000,
+   "rooms": 2,
+   "size": 22.14,
+   "size_unit_string": "m²",
+   "special_display_images": [],
+   "specific_service_offered": [],
+   "state": "accepted",
+   "status": "active",
+   "street_name": "Đường Bùi Quang Là",
+   "subject": "Nhà SHR Bùi Quang Là 4.1x5.4m 1 Trệt 1 Lầu 2PN 2WC",
+   "thumbnail_image": "https://cdn.chotot.com/zILK1V6quKFFbef8Q42Gu2cDBvg67QQ75Bx6eUiZVD8/preset:listing/plain/2db3d4704f4b8ce9cb48c71b16016f66-3013661817731077702.jpg",
+   "toilets": 2,
+   "type": "s",
+   "unique_street_id": "f8c9fc33487864e32c262afa6dc71aa1",
+   "videos": [],
+   "ward": 9268,
+   "ward_name": "Phường 12",
+   "ward_name_v3": "Phường An Hội Tây",
+   "webp_image": "https://cdn.chotot.com/fXgQp7PUuUHg68KzOwe7MeKHNsbA-0FXci5Tsqct8dg/preset:listing/plain/2db3d4704f4b8ce9cb48c71b16016f66-3013661817731077702.webp",
+   "width": 4.1
+  },
+  {
+   "account_id": 1,
+   "account_name": "Nguyễn Văn A",
+   "account_oid": "00000000000000000000000000000000",
+   "ad_features": [],
+   "ad_id": 180049089,
+   "ad_labels": [],
+   "area": 110,
+   "area_name": "Quận Gò Vấp",
+   "area_v2": 13110,
+   "body": "• Sát MT Phan Văn Trị & Nguyễn Du, cách chợ Gò Vấp, Phạm Văn Đồng và Bình Thạnh khoảng 5p di chuyển\n• 3.6m x 14m, 4 Tầng BTCT, 5 Phòng Ngủ (1 ở trệt), phòng làm việc, sân để xe cùng sân thượng cực chill\n• Căn Góc 2 mặt hẻm siu thoáng, hẻm 2m-2m5 thông tứ phía\n• Nhà mới full Nội Thất Cao Cấp dọn vào ở ngay\n• Sổ Hồng Riêng, pháp lý sạch, hoàn công đủ\n\nALO EM ĐỂ GẶP CHÍNH CHỦ THƯƠNG LƯỢNG NHA !\n#muanhagovap #bannhagovap #nhadepgovap #nhachinhchu",
+   "business_days": [],
+   "category": 1020,
+   "category_name": "Nhà ở",
+   "company_ad": true,
+   "contain_videos": 1,
+   "cta_buttons": [],
+   "date": "1 phút trước",
+   "feature_params": {
+    "compare": {
+     "items": [
+      {
+       "id": "house_type",
+       "label": "Loại hình nhà ở",
+       "value": "Nhà ngõ, hẻm"
+      }
+     ]
+    },
+    "seo_structure": {
+     "items": [
+      {
+       "id": "size",
+       "label": "Diện tích sử dụng",
+       "value": "48 m²"
+      },
+      {
+       "id": "rooms",
+       "label": "Số phòng ngủ",
+       "value": "5 PN"
+      },
+      {
+       "id": "floors",
+       "label": "Tổng số tầng",
+       "value": "4"
+      }
+     ]
+    }
+   },
+   "fee_type": [],
+   "floors": 4,
+   "full_name": "Nguyễn Văn A",
+   "has_video": true,
+   "house_type": 3,
+   "image": "https://cdn.chotot.com/8fairiKihckBnUirJA-2o2TyA1rBSTiwWk4dUhDqUm4/preset:listing/plain/db0cd36cb0538e31ecbe20cfe6be5fce-3010473014385806781.jpg",
+   "image_thumbnails": [
+    {
+     "image": "https://cdn.chotot.com/dWF8dkcxHmqfWP46nbWOfKExjQBh03CxtZD1McPfvaU/preset:view/plain/db0cd36cb0538e31ecbe20cfe6be5fce-3010473014385806781.jpg",
+     "thumbnail": "https://cdn.chotot.com/8fairiKihckBnUirJA-2o2TyA1rBSTiwWk4dUhDqUm4/preset:listing/plain/db0cd36cb0538e31ecbe20cfe6be5fce-3010473014385806781.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/INwjrflM6Q7gnZMpxyRjjzw1v73KJBwyDiB172i92kI/preset:view/plain/331f5a3c3a44a5a54917068c4adffb9c-3010473014598182971.jpg",
+     "thumbnail": "https://cdn.chotot.com/0PwcUezl-Vu3fARwG7CCWyhjQAEo7dRsPPj1lQRx8Us/preset:listing/plain/331f5a3c3a44a5a54917068c4adffb9c-3010473014598182971.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/Ea7hZhbQqbjkA9J0O0iEMTtWrm6pyhea_Y5y5rwroI0/preset:view/plain/5a78334bfcd81009b6ac957e520e6a39-3010473015694495165.jpg",
+     "thumbnail": "https://cdn.chotot.com/3dnxGzIdLYwU9kheoRAn39UdOEWi8HqW_b-Z1xTegMo/preset:listing/plain/5a78334bfcd81009b6ac957e520e6a39-3010473015694495165.jpg"
+    },
+    {
+     "image": "https://cdn.chotot.com/JmAqcMXseMLDdYCZps0GbZWLte-tYfgEhTTolRYDOtk/preset:view/plain/240a86b39dd386a7ab6a48632f9c50a6-3010473015963322542.jpg",
+     "thumbnail": "https://cdn.chotot.com/5bRmdhNPGLfCTn7u2fCSJvdMaSuWhtUz2GottTlRJvI/preset:listing/plain/240a86b39dd386a7ab6a48632f9c50a6-3010473015963322542.jpg"
+    }
+   ],
+   "images": [
+    "https://cdn.chotot.com/dWF8dkcxHmqfWP46nbWOfKExjQBh03CxtZD1McPfvaU/preset:view/plain/db0cd36cb0538e31ecbe20cfe6be5fce-3010473014385806781.jpg",
+    "https://cdn.chotot.com/INwjrflM6Q7gnZMpxyRjjzw1v73KJBwyDiB172i92kI/preset:view/plain/331f5a3c3a44a5a54917068c4adffb9c-3010473014598182971.jpg",
+    "https://cdn.chotot.com/Ea7hZhbQqbjkA9J0O0iEMTtWrm6pyhea_Y5y5rwroI0/preset:view/plain/5a78334bfcd81009b6ac957e520e6a39-3010473015694495165.jpg",
+    "https://cdn.chotot.com/JmAqcMXseMLDdYCZps0GbZWLte-tYfgEhTTolRYDOtk/preset:view/plain/240a86b39dd386a7ab6a48632f9c50a6-3010473015963322542.jpg",
+    "https://cdn.chotot.com/FzslSde385gy9zmRY5bzqMKTCal3-6KmVxYhPrmzTeU/preset:view/plain/b010fa813c1a3e1f275f415dab9f055b-3010473017003575470.jpg",
+    "https://cdn.chotot.com/zvlazROrwcsbvubau0DDd7P7WzfAeF6zfxNvsdxBvTg/preset:view/plain/16a9e8bb11da7c64423c0a65fc2cde98-3010473017333000251.jpg",
+    "https://cdn.chotot.com/2Nmke8gI0J_i9jsWeom_FB73ACZFcXWoZ7M_ze7jwSs/preset:view/plain/167157c3c09ada9f5a10fe27da6ca9b2-3010473018443321725.jpg"
+   ],
+   "inspection_images": [],
+   "is_show_price_diff": true,
+   "label_campaigns": [],
+   "latitude": 10.826065,
+   "list_id": 135775113,
+   "list_time": 1796282555059,
+   "location": "10.8260654,106.686192",
+   "longitude": 106.686195,
+   "number_of_images": 7,
+   "orig_list_time": 1794381771000,
+   "original_price": 6300000000,
+   "original_price_string": "6,3 tỷ",
+   "params": [],
+   "price": 6000000000,
+   "price_diff": -300000000,
+   "price_million_per_m2": 125,
+   "price_string": "6 tỷ",
+   "pty_characteristics": [],
+   "pty_map": "https://cdn.chotot.com/admincentre/location/10x826865_106x686992_c.jpg",
+   "pty_map_modifier": 0.0008,
+   "pty_map_v2": "https://cdn.chotot.com/admincentre/location/10x826865_106x686992_c_v2.jpg",
+   "region": 13,
+   "region_name": "Tp Hồ Chí Minh",
+   "region_name_v3": "TP Hồ Chí Minh",
+   "region_v2": 13000,
+   "rooms": 5,
+   "shop": {
+    "alias": "adjEfD3LtoK63Wa",
+    "createdDate": "1784956451",
+    "fb_followers": 14000,
+    "is_fb_linked": true,
+    "modifiedDate": 1795626013,
+    "name": "SƠN CẬN BĐS",
+    "profileImageUrl": "https://cdn.chotot.com/gJNNK718zvg7vq4fmUgXd3cgpnwNHHficMEctUq5c1A/preset:shopava/plain/40a88f7bb04328f7a19e2aae509ecde8-2998196716184278505.jpg",
+    "service_type": "membership",
+    "shopsCategoriesRelationships": [
+     {
+      "categoryId": 1000
+     }
+    ],
+    "status": "accepted",
+    "tiktok_followers": 2738,
+    "urls": [
+     {
+      "url": "soncan-bds"
+     }
+    ],
+    "working_area_display": "Quận Bình Thạnh (Tp Hồ Chí Minh)"
+   },
+   "shop_alias": "adjEfD3LtoK63Wa",
+   "size": 48,
+   "size_unit_string": "m²",
+   "sold_ads": 5,
+   "special_display_images": [],
+   "specific_service_offered": [],
+   "state": "accepted",
+   "status": "active",
+   "street_name": "Đường Nguyễn Du",
+   "subject": "KV PHAN VĂN TRỊ, 48M2 x 4 TẦNG BTCT, 5PN CÓ PN TRỆT, HẺM 2.5M",
+   "thumbnail_image": "https://cdn.chotot.com/8fairiKihckBnUirJA-2o2TyA1rBSTiwWk4dUhDqUm4/preset:listing/plain/db0cd36cb0538e31ecbe20cfe6be5fce-3010473014385806781.jpg",
+   "toilets": 4,
+   "type": "s",
+   "videos": [
+    {
+     "gif_url": "https://videodelivery.net/04597765e1d093ce67a37e783a31d0a5/thumbnails/thumbnail.gif?width=144&height=216&duration=3s&fps=15&fit=crop",
+     "id": "04597765e1d093ce67a37e783a31d0a5",
+     "thumbnail": "https://videodelivery.net/04597765e1d093ce67a37e783a31d0a5/thumbnails/thumbnail.jpg",
+     "url": "https://videodelivery.net/04597765e1d093ce67a37e783a31d0a5/manifest/video.m3u8"
+    }
+   ],
+   "ward": 9272,
+   "ward_name": "Phường 7",
+   "ward_name_v3": "Phường Hạnh Thông",
+   "webp_image": "https://cdn.chotot.com/K1Cy7jH6ZRHXDPrhf-Rp7Qq2iVClsmnN0xgqDXMPKJ0/preset:listing/plain/db0cd36cb0538e31ecbe20cfe6be5fce-3010473014385806781.webp",
+   "width": 3.6
+  }
+ ]
+}

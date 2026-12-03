@@ -94,3 +94,35 @@ def test_invisible_direction_marks_are_removed_from_advertiser_names() -> None:
     assert dedupe_repeated_name("‎Nguyễn Văn A‏") == "Nguyễn Văn A"
     assert dedupe_repeated_name("‎ ‏") is None
     assert dedupe_repeated_name("An An") == "An"  # the repeated-name rule still applies
+
+
+# --- implausible prices ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("price", "area", "kept"),
+    [
+        ("4600000000000", 80, False),  # 4,600 billion for 80 m2: a typo with an extra "000"
+        ("120 tỷ", 20, False),  # 6 billion per m2
+        ("5 tỷ", 80, True),
+        ("150 tỷ", 100, True),  # 1.5 billion per m2 is a real city-centre figure
+        ("5 tỷ", None, True),  # without an area nothing can be judged
+    ],
+)
+def test_a_price_per_m2_beyond_any_real_plot_is_dropped(
+    seed_row: dict[str, Any], price: str, area: float | None, kept: bool
+) -> None:
+    config_row = dict(seed_row)
+    fields = seed_row["config_json"]["response_mapping"]["fields"]
+    config_row["config_json"] = {
+        **seed_row["config_json"],
+        "response_mapping": {
+            **seed_row["config_json"]["response_mapping"],
+            "fields": {**fields, "price_vnd": "price_text", "area_m2": "area_text"},
+        },
+    }
+    item = ListingParser(row_to_config(config_row)).parse_item(  # type: ignore[arg-type]
+        {"code": "1", "url": "/d/1", "title": "Bán đất", "price_text": price, "area_text": area}
+    )
+    assert (item.current_price_vnd is not None) is kept
+    assert (item.current_price_per_m2 is not None) is (kept and area is not None)
