@@ -7,7 +7,7 @@ SRC := src tests migrations scripts
 
 help:
 	@echo "install    Create .venv from uv.lock"
-	@echo "lock       Re-resolve dependencies into uv.lock"
+	@echo "lock       Re-resolve uv.lock and export requirements.lock (Docker)"
 	@echo "lint       ruff check + ruff format --check"
 	@echo "format     Apply ruff fixes and formatting"
 	@echo "schema     Regenerate sql/init.sql from migrations/ (after adding a migration)"
@@ -27,6 +27,7 @@ install:
 
 lock:
 	uv lock
+	uv export --frozen --no-dev --no-emit-project -o requirements.lock
 
 lint:
 	$(RUN) ruff check $(SRC)
