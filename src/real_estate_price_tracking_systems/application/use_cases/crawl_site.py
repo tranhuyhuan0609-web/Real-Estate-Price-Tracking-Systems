@@ -77,7 +77,7 @@ class CrawlSiteUseCase:
             await self.crawl_run_repo.update_metrics(
                 crawl_run_id, items_scraped=0, pages_crawled=spider.pages_crawled
             )
-            await self.crawl_run_repo.complete_run(crawl_run_id, CrawlRunStatus.COMPLETED)
+            await self._complete(crawl_run_id, site_id, spider, run_mode, items_count)
             await self._touch_last_run(site_id)
         except Exception as exc:
             logger.error("Crawl run '%s' failed: %s", crawl_run_id, exc, exc_info=True)
@@ -138,6 +138,35 @@ class CrawlSiteUseCase:
         else:
             await self.event_publisher.publish_batch(topic=self.kafka_topic, events=list(batch))
         batch.clear()
+
+    async def _complete(
+        self, crawl_run_id: str, site_id: str, spider: Spider, run_mode: RunMode, items_count: int
+    ) -> None:
+        """Close the run, applying the health gate.
+
+        Lifecycle expires listings that a full sweep did not see. A sweep that was blocked,
+        errored half-way or stopped at the page cap has not seen everything, so it must not count
+        as complete: it is marked ``failed`` and lifecycle skips it. An incremental run is never
+        failed for this (it is meant to stop early), but a real problem is still recorded.
+        """
+        is_full_sweep = run_mode is RunMode.FULL_SWEEP
+        problem: str | None = None
+        if spider.aborted_reason:
+            problem = f"Crawl aborted: {spider.aborted_reason}"
+        elif not spider.exhausted and is_full_sweep:
+            problem = "Crawl stopped at the page limit before reaching the end of listings."
+        if items_count == 0:
+            problem = (
+                f"Warning: 0 items scraped for site '{site_id}'. "
+                "Possible layout change or bot block."
+            )
+
+        if problem is None:
+            await self.crawl_run_repo.complete_run(crawl_run_id, CrawlRunStatus.COMPLETED)
+            return
+        logger.warning("Crawl run '%s' for site '%s': %s", crawl_run_id, site_id, problem)
+        status = CrawlRunStatus.FAILED if is_full_sweep else CrawlRunStatus.COMPLETED
+        await self.crawl_run_repo.complete_run(crawl_run_id, status, error_message=problem)
 
     async def _touch_last_run(self, site_id: str) -> None:
         """Best effort: a failure here must not fail a crawl that already published its events."""
