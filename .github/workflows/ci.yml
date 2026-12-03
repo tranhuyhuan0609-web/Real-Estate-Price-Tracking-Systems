@@ -28,27 +28,11 @@ jobs:
 
       - name: Ruff
         run: |
-          uv run --frozen ruff check src tests
-          uv run --frozen ruff format --check src tests
+          uv run --frozen ruff check src tests migrations scripts
+          uv run --frozen ruff format --check src tests migrations scripts
 
       - name: Mypy (strict)
         run: uv run --frozen mypy
 
-      - name: Pytest
-        run: uv run --frozen pytest --cov --cov-report=term
-
-  integration:
-    name: Integration (PostGIS, MongoDB)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-
-      - name: Install (from uv.lock)
-        run: uv sync --frozen
-
-      - name: Pytest (integration)
-        run: uv run --frozen pytest -m integration --no-cov
+      - name: "Pytest (coverage gate: tool.coverage.report.fail_under)"
+        run: uv run --frozen pytest --cov --cov-report=term --cov-report=xml

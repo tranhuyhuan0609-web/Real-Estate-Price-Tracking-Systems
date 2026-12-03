@@ -79,3 +79,8 @@ ignore_missing_imports = true
 [tool.coverage.run]
 source = ["src/real_estate_price_tracking_systems"]
 branch = true
+
+[tool.coverage.report]
+# CI fails below this (unit and contract tests only; integration tests add more).
+fail_under = 80
+exclude_also = ['if TYPE_CHECKING:', '^\s*\.\.\.$']
