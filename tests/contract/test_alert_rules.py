@@ -66,3 +66,14 @@ def test_services_expose_metrics_on_the_scraped_port() -> None:
         "dns_sd_configs"
     ][0]["port"]
     assert port == 9100
+
+
+def test_alertmanager_files_are_consistent() -> None:
+    folder = ROOT / "docker" / "monitoring"
+    entrypoint = (folder / "alertmanager-entrypoint.sh").read_bytes()
+    assert b"\r\n" not in entrypoint  # a CRLF script fails inside the Linux container
+    template = (folder / "alertmanager.yml.tmpl").read_text(encoding="utf-8")
+    assert "__TELEGRAM_CHAT_ID__" in template and "bot_token_file" in template
+    assert "bot_token:" not in template  # the token must come from a file, never from the config
+    assert "realestate.telegram" in (folder / "telegram.tmpl").read_text(encoding="utf-8")
+    assert "__TELEGRAM_CHAT_ID__" in entrypoint.decode()  # the placeholder the script substitutes

@@ -233,6 +233,7 @@ services:
     image: prom/prometheus:v2.53.0
     profiles: ["monitoring"]
     restart: unless-stopped
+    depends_on: [alertmanager]
     ports:
       - 127.0.0.1:${PROMETHEUS_HOST_PORT:-17104}:9090
     volumes:
@@ -240,7 +241,24 @@ services:
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
 
+  alertmanager:
+    # Delivers Prometheus alerts to Telegram (docker/monitoring/alertmanager-entrypoint.sh). Without
+    # TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID it still runs, but alerts are kept, not sent.
+    image: prom/alertmanager:v0.27.0
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/etc/alertmanager/alertmanager-entrypoint.sh"]
+    ports:
+      - 127.0.0.1:${ALERTMANAGER_HOST_PORT:-17105}:9093
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - ./monitoring:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
+
 volumes:
+  alertmanager_data:
   prometheus_data:
   kafka_data:
   postgres_data:
