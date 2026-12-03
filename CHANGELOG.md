@@ -12,6 +12,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `batdongsan` feed (batdongsan.com.vn, **disabled**: Cloudflare challenges this client) with district, coordinates and legal status from the detail page; `regex:` selectors for values inside script text.
 
 ### Fixed
+- `cafeland_project` read no location (94% of its listings had no city): the cards carry none, so city and district now come from the detail page's "Vị trí".
 - A price that implies more than 2 billion VND per m2 (an extra "000" at the source) is dropped instead of stored.
 - An XPath that starts with `(`, such as `(//a)[3]`, was treated as CSS by the HTML spider.
 - A sale that mentions a tenancy ("Bán ..., đang cho thuê") is no longer stored as a rental, and a

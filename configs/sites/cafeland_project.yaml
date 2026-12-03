@@ -56,3 +56,5 @@ detail_page:
       .content-detail::text
     media_list: div.photo-list img::attr(src), .gallery img::attr(src)
     breadcrumb: .breadcrumb *::text
+    # The project feed's cards carry no location; the detail page states it ("Vị trí: Hội An Tây, Đà Nẵng").
+    city_name: 'regex://div[@class=''infor''][contains(text(), ''Vị trí'')]//text() -> Vị trí:\s*(.+?)(?:\s+Lưu tin|$)'
