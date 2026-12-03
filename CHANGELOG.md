@@ -6,6 +6,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `detail_page.skip_known` (on for mogi, homedy, cafeland): a listing already stored with the same price keeps its detail page unfetched, except one in `refresh_every` (default 10) per run; metric `realestate_detail_pages_skipped_total`.
 - `nhatot`, `nhatot_hn` (same listing ids as nhatot) and `muaban` feeds. nhatot's public gateway returns ward and coordinates for every listing.
 - `batdongsan` feed (batdongsan.com.vn, **disabled**: Cloudflare challenges this client) with district, coordinates and legal status from the detail page; `regex:` selectors for values inside script text.
 

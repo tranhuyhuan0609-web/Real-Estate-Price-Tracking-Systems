@@ -65,6 +65,9 @@ from real_estate_price_tracking_systems.infrastructure.persistence.postgres.conn
 from real_estate_price_tracking_systems.infrastructure.persistence.postgres.crawl_run_repo import (
     PostgresCrawlRunRepository,
 )
+from real_estate_price_tracking_systems.infrastructure.persistence.postgres.known_listings_repo import (
+    PgKnownListings,
+)
 from real_estate_price_tracking_systems.infrastructure.persistence.postgres.leader_lock import (
     PgAdvisoryLeaderLock,
 )
@@ -175,6 +178,10 @@ class AppContainer:
         return PgLifecycleRepository(self.pg_pool)
 
     @cached_property
+    def known_listings(self) -> PgKnownListings:
+        return PgKnownListings(self.pg_pool)
+
+    @cached_property
     def bronze_repo(self) -> MongoBronzeRepository:
         return MongoBronzeRepository(self.settings.mongo_uri, db_name=self.settings.MONGO_DB)
 
@@ -186,7 +193,7 @@ class AppContainer:
             crawl_run_repo=self.crawl_run_repo,
             event_publisher=self.publisher,
             kafka_topic=self.settings.KAFKA_RAW_TOPIC,
-            spider_factory=create_spider,
+            spider_factory=lambda config: create_spider(config, self.known_listings),
         )
 
     @cached_property

@@ -41,6 +41,7 @@ response_mapping:
     thumbnail_url: img.lazy::attr(data-src)
 detail_page:
   enabled: true
+  skip_known: true  # a stored listing with an unchanged price keeps its detail page unfetched
   url_field: url
   fields:
     advertiser_phone: '[data-mobile]::attr(data-mobile), a[ng-href*="tel:"]::attr(ng-href),

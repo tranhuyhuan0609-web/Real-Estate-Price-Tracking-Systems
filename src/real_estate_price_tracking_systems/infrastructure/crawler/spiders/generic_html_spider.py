@@ -4,14 +4,16 @@ import asyncio
 import json
 import logging
 import re
+import zlib
 from collections.abc import AsyncGenerator
+from datetime import date
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import httpx
 from parsel import Selector
 
-from real_estate_price_tracking_systems.application.ports import Spider
+from real_estate_price_tracking_systems.application.ports import KnownListings, Spider
 from real_estate_price_tracking_systems.domain.entities import (
     CrawlerConfig,
     ParsedListingItem,
@@ -24,7 +26,10 @@ from real_estate_price_tracking_systems.infrastructure.crawler.parsing.json_path
 from real_estate_price_tracking_systems.infrastructure.crawler.parsing.listing_parser import (
     ListingParser,
 )
-from real_estate_price_tracking_systems.infrastructure.observability.metrics import PARSE_ERRORS
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import (
+    DETAIL_PAGES_SKIPPED,
+    PARSE_ERRORS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,8 +67,14 @@ class GenericHtmlSpider(Spider):
     items that failed without stopping the crawl; ``retry_backoff_sec`` is the base of the linear retry backoff.
     """
 
-    def __init__(self, config: CrawlerConfig, retry_backoff_sec: float = 2.0) -> None:
+    def __init__(
+        self,
+        config: CrawlerConfig,
+        retry_backoff_sec: float = 2.0,
+        known_listings: KnownListings | None = None,
+    ) -> None:
         self.config = config
+        self.known_listings = known_listings
         self.parser = ListingParser(config)
         self.req_cfg = config.request
         self.page_cfg = config.pagination
@@ -266,8 +277,9 @@ class GenericHtmlSpider(Spider):
                     break
 
                 if self.detail_cfg.enabled:
+                    fetch = await self._without_known(raw_items)
                     await asyncio.gather(
-                        *(self._enrich_from_detail(item, detail_semaphore) for item in raw_items)
+                        *(self._enrich_from_detail(item, detail_semaphore) for item in fetch)
                     )
                 for raw_item in raw_items:
                     parsed = self._parse(raw_item)
@@ -331,6 +343,46 @@ class GenericHtmlSpider(Spider):
     def _is_allowed_url(self, url: str) -> bool:
         host = urlsplit(url).hostname
         return not host or self.config.is_allowed_domain(host)
+
+    async def _without_known(self, raw_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The cards whose detail page is worth fetching.
+
+        A card is skipped when its listing is stored with the same price, except for the
+        ``refresh_every``-th part of them (chosen by key and day, so every listing is refreshed
+        eventually). Skipped cards lose the fields a detail page owns: the upsert keeps the stored
+        value for a missing field, whereas a shortened list-page text would overwrite it.
+        """
+        cfg = self.detail_cfg
+        if not cfg.skip_known or self.known_listings is None:
+            return raw_items
+        keyed: list[tuple[dict[str, Any], str | None]] = []
+        prices: dict[str, float | None] = {}
+        for raw in raw_items:
+            parsed = self._parse(raw)
+            keyed.append((raw, parsed.listing_key if parsed is not None else None))
+            if parsed is not None:
+                prices[parsed.listing_key] = parsed.current_price_vnd
+        try:
+            known = await self.known_listings.unchanged(prices)
+        except Exception:
+            logger.exception(
+                "Site '%s': known-listing lookup failed; fetching every page.", self.config.site_id
+            )
+            return raw_items
+        today = date.today().toordinal()
+        fetch: list[dict[str, Any]] = []
+        for raw, key in keyed:
+            if (
+                key is not None
+                and key in known
+                and (zlib.crc32(key.encode()) + today) % cfg.refresh_every != 0
+            ):
+                for field in cfg.fields:
+                    raw.pop(field, None)
+                DETAIL_PAGES_SKIPPED.labels(self.config.site_id).inc()
+            else:
+                fetch.append(raw)
+        return fetch
 
     async def _enrich_from_detail(self, item: dict[str, Any], semaphore: asyncio.Semaphore) -> None:
         """Fill ``item`` with the detail page's fields. Off-domain links are never fetched."""

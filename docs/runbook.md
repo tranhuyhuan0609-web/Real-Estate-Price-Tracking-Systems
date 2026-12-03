@@ -47,6 +47,8 @@ table, so a YAML change takes effect after a sync:
 
 To stop a feed for good set `enabled: false` in the YAML; a manual SQL toggle lasts only until the next sync.
 
+Incremental runs of the HTML feeds skip the detail page of a listing that is already stored with the same price (`detail_page.skip_known`), so a run fetches mostly new or repriced listings. One known listing in `refresh_every` is still fetched each run, rotating daily, so phones and descriptions are refreshed about every `refresh_every` days. Set `skip_known: false` in the feed's YAML to fetch every page again; `realestate_detail_pages_skipped_total` shows how many were saved.
+
 ## 3. Dead letter queue and replay
 
 Both consumers publish what they cannot process to `Property_data.dlq_events`; `dlq-worker` archives

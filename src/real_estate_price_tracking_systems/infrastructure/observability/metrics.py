@@ -17,6 +17,11 @@ CONSUMER_MESSAGES = Counter(
     "Messages handled by a consumer, by outcome (stored | dlq | retry).",
     ["consumer", "outcome"],
 )
+DETAIL_PAGES_SKIPPED = Counter(
+    "realestate_detail_pages_skipped_total",
+    "Detail pages not fetched because the listing was already stored with the same price.",
+    ["site"],
+)
 CONSUMER_BATCH_SECONDS = Histogram(
     "realestate_consumer_batch_seconds",
     "Time to handle one polled batch.",

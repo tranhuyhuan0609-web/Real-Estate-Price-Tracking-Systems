@@ -15,6 +15,9 @@ from real_estate_price_tracking_systems.domain.entities import (
     AdvertiserKind,
     ParsedListingItem,
 )
+from real_estate_price_tracking_systems.infrastructure.persistence.postgres.known_listings_repo import (
+    PgKnownListings,
+)
 from real_estate_price_tracking_systems.infrastructure.persistence.postgres.listing_repo import (
     PgListingRepository,
 )
@@ -728,3 +731,36 @@ async def test_an_abnormally_small_sweep_expires_nothing(
 
     assert stats["expired"] == 0 and "skipped" in stats
     assert await missing(pg_pool) == {"meeyland_1": (2, "active"), "meeyland_2": (2, "active")}
+
+
+# --- known listings (skipping detail pages) --------------------------------------------------
+
+
+async def test_known_listings_are_the_active_ones_with_an_unchanged_price(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    await repo.ingest_batch_transactional(
+        [
+            obs(item(1, price=2_000_000_000)),
+            obs(item(2, price=None)),
+            obs(item(3, price=3_000_000_000)),
+        ]
+    )
+    async with pg_pool.connection() as conn:
+        await conn.execute(
+            "UPDATE listings SET status = 'expired' WHERE listing_key = 'meeyland_3'"
+        )
+
+    known = PgKnownListings(pg_pool)
+    unchanged = await known.unchanged(
+        {
+            "meeyland_1": 2_000_000_000,  # same price
+            "meeyland_2": None,  # still no price
+            "meeyland_3": 3_000_000_000,  # expired: its page is worth fetching again
+            "meeyland_4": 1.0,  # never seen
+        }
+    )
+
+    assert unchanged == {"meeyland_1", "meeyland_2"}
+    assert await known.unchanged({"meeyland_1": 1_900_000_000}) == set()  # the price moved
+    assert await known.unchanged({}) == set()
