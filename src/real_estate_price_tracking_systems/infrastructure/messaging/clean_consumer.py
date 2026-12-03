@@ -11,6 +11,7 @@ from real_estate_price_tracking_systems.application.use_cases.ingest_silver_gold
 )
 from real_estate_price_tracking_systems.domain.entities import RawEventMessage
 from real_estate_price_tracking_systems.infrastructure.messaging.base_consumer import BaseConsumer
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import Heartbeat
 
 Result = tuple[bool, bool]  # (is_new, price_changed)
 
@@ -29,6 +30,7 @@ class CleanEventProcessorService(BaseConsumer[RawEventMessage, Result]):
         group_id: str,
         batch_size: int = 20,
         run_once: bool = False,
+        heartbeat: Heartbeat | None = None,
     ) -> None:
         super().__init__(
             consumer_factory=consumer_factory,
@@ -37,6 +39,7 @@ class CleanEventProcessorService(BaseConsumer[RawEventMessage, Result]):
             group_id=group_id,
             batch_size=batch_size,
             run_once=run_once,
+            heartbeat=heartbeat,
         )
         self.use_case = use_case
         self.listing_repo = listing_repo

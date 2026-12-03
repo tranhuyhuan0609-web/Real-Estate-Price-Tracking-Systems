@@ -13,6 +13,7 @@ dependencies = [
     "alembic>=1.13",         # schema migrations (migrations/)
     "httpx>=0.28.1",
     "parsel>=1.9",           # CSS/XPath selectors of HTML sites
+    "prometheus-client>=0.26.0",
     "psycopg-pool>=3.2",
     "psycopg[binary]>=3.2",  # PostgreSQL driver, also used by Alembic
     "pydantic>=2.7",

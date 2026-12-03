@@ -22,6 +22,7 @@ from real_estate_price_tracking_systems.infrastructure.crawler.parsing.json_path
 from real_estate_price_tracking_systems.infrastructure.crawler.parsing.listing_parser import (
     ListingParser,
 )
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import PARSE_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -186,6 +187,7 @@ class GenericApiSpider(Spider):
         except Exception:
             # One malformed item must not stop the crawl; it is counted and logged.
             self.parse_errors += 1
+            PARSE_ERRORS.labels(self.config.site_id, "item").inc()
             logger.error(
                 "Site '%s': could not parse listing item", self.config.site_id, exc_info=True
             )

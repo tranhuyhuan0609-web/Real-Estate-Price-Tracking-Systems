@@ -12,6 +12,7 @@ batching, the sequential fallback, DLQ forwarding and offset management:
 
 import asyncio
 import logging
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import Any, cast
@@ -20,8 +21,15 @@ from aiokafka import TopicPartition
 
 from real_estate_price_tracking_systems.application.ports import EventPublisher
 from real_estate_price_tracking_systems.infrastructure.messaging.dlq import forward_to_dlq
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import (
+    CONSUMER_BATCH_SECONDS,
+    CONSUMER_LAG,
+    CONSUMER_MESSAGES,
+    Heartbeat,
+)
 
 IDLE_POLLS_BEFORE_EXIT = 3  # empty polls before a run_once consumer stops
+LAG_INTERVAL = 10.0  # seconds between consumer-lag samples
 
 
 class BaseConsumer[E, R](ABC):
@@ -38,8 +46,11 @@ class BaseConsumer[E, R](ABC):
         group_id: str,
         batch_size: int = 50,
         run_once: bool = False,
+        heartbeat: Heartbeat | None = None,
     ) -> None:
         self._consumer_factory = consumer_factory
+        self.heartbeat = heartbeat
+        self._lag_checked = 0.0
         self.dlq_publisher = dlq_publisher
         self.dlq_topic = dlq_topic
         self.group_id = group_id
@@ -84,15 +95,19 @@ class BaseConsumer[E, R](ABC):
         idle_polls = 0
         try:
             while not self.shutdown_event.is_set():
+                if self.heartbeat is not None:
+                    self.heartbeat.beat()  # an idle consumer is healthy too
                 try:
                     records = await consumer.getmany(timeout_ms=1000, max_records=self.batch_size)
+                    await self._record_lag(consumer)
                     if not records:
                         idle_polls += 1
                         if self.run_once and idle_polls >= IDLE_POLLS_BEFORE_EXIT:
                             break
                         continue
                     idle_polls = 0
-                    await self._handle(consumer, [m for msgs in records.values() for m in msgs])
+                    with CONSUMER_BATCH_SECONDS.labels(self.name).time():
+                        await self._handle(consumer, [m for msgs in records.values() for m in msgs])
                 except asyncio.CancelledError:
                     break
                 except Exception:
@@ -121,6 +136,9 @@ class BaseConsumer[E, R](ABC):
         ]
 
         self.total_processed += len(done)
+        CONSUMER_MESSAGES.labels(self.name, "stored").inc(len(done))
+        CONSUMER_MESSAGES.labels(self.name, "dlq").inc(parked)
+        CONSUMER_MESSAGES.labels(self.name, "retry").inc(len(retry))
         if done:
             try:
                 await self.after_batch(done)
@@ -181,6 +199,24 @@ class BaseConsumer[E, R](ABC):
                     self.log.warning("Will retry offset %d: %s", msg.offset, exc)
                     retry.append(msg)
         return stored, parked, retry
+
+    async def _record_lag(self, consumer: Any) -> None:
+        """Export lag per assigned partition, at most every ``LAG_INTERVAL`` seconds."""
+        now = time.monotonic()
+        if now - self._lag_checked < LAG_INTERVAL:
+            return
+        self._lag_checked = now
+        try:
+            for tp in consumer.assignment():
+                highwater = consumer.highwater(tp)
+                if highwater is None:
+                    continue
+                position = await consumer.position(tp)
+                CONSUMER_LAG.labels(self.name, tp.topic, str(tp.partition)).set(
+                    max(0, highwater - position)
+                )
+        except Exception as exc:  # metrics must never stop consumption
+            self.log.debug("Could not compute consumer lag: %s", exc)
 
     async def _park(self, msg: Any, exc: Exception) -> bool:
         if self.dlq_publisher is None:

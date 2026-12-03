@@ -24,6 +24,7 @@ from real_estate_price_tracking_systems.infrastructure.crawler.parsing.json_path
 from real_estate_price_tracking_systems.infrastructure.crawler.parsing.listing_parser import (
     ListingParser,
 )
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import PARSE_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +128,7 @@ class GenericHtmlSpider(Spider):
             # Broad on purpose: one bad field must not abort the crawl. But it must be visible,
             # because a broken selector looks exactly like "field not on the page".
             self.selector_errors += 1
+            PARSE_ERRORS.labels(self.config.site_id, "selector").inc()
             if selector_str not in self._warned_selectors:
                 self._warned_selectors.add(selector_str)
                 logger.warning(
@@ -325,6 +327,7 @@ class GenericHtmlSpider(Spider):
                 response = await self._send_request(detail_url)
             except httpx.HTTPError as exc:
                 self.detail_errors += 1
+                PARSE_ERRORS.labels(self.config.site_id, "detail").inc()
                 logger.warning(
                     "Site '%s': detail page %s failed (%s: %s); phone, date and media may be missing.",
                     self.config.site_id,
@@ -335,6 +338,7 @@ class GenericHtmlSpider(Spider):
                 return
         if response is None:
             self.detail_errors += 1
+            PARSE_ERRORS.labels(self.config.site_id, "detail").inc()
             logger.warning(
                 "Site '%s': detail page %s returned no usable response.",
                 self.config.site_id,
@@ -359,6 +363,7 @@ class GenericHtmlSpider(Spider):
         except Exception:
             # One malformed item must not stop the crawl; it is counted and logged.
             self.parse_errors += 1
+            PARSE_ERRORS.labels(self.config.site_id, "item").inc()
             logger.error(
                 "Site '%s': could not parse listing item", self.config.site_id, exc_info=True
             )

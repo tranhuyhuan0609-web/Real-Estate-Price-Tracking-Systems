@@ -47,6 +47,7 @@ from real_estate_price_tracking_systems.infrastructure.messaging.producer import
 from real_estate_price_tracking_systems.infrastructure.messaging.raw_consumer import (
     RawEventConsumerService,
 )
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import Heartbeat
 from real_estate_price_tracking_systems.infrastructure.persistence.mongo import (
     MongoBronzeRepository,
     init_dlq_mongo_indexes,
@@ -127,7 +128,9 @@ class AppContainer:
 
     @cached_property
     def publisher(self) -> AioKafkaEventPublisher:
-        return AioKafkaEventPublisher(self.settings.KAFKA_BOOTSTRAP_SERVERS)
+        return AioKafkaEventPublisher(
+            self.settings.KAFKA_BOOTSTRAP_SERVERS, security=self.settings.kafka_client_kwargs()
+        )
 
     @cached_property
     def leader_lock(self) -> PgAdvisoryLeaderLock:
@@ -142,7 +145,7 @@ class AppContainer:
         """A new, not yet started consumer: manual commits, JSON values."""
         return AIOKafkaConsumer(
             topic,
-            bootstrap_servers=self.settings.KAFKA_BOOTSTRAP_SERVERS,
+            **self.settings.kafka_client_kwargs(),
             group_id=group_id,
             enable_auto_commit=False,
             auto_offset_reset="earliest",
@@ -211,6 +214,7 @@ class AppContainer:
             init_indexes=lambda: init_mongo_indexes(st.mongo_uri, st.MONGO_DB),
             batch_size=batch_size,
             run_once=run_once,
+            heartbeat=Heartbeat("bronze", st.HEARTBEAT_DIR),
         )
 
     def silver_gold_worker(
@@ -228,6 +232,7 @@ class AppContainer:
             group_id=st.KAFKA_GROUP_SILVER_GOLD,
             batch_size=batch_size,
             run_once=run_once,
+            heartbeat=Heartbeat("silver_gold", st.HEARTBEAT_DIR),
         )
 
     def dlq_worker(
@@ -243,4 +248,5 @@ class AppContainer:
             init_indexes=lambda: init_dlq_mongo_indexes(st.mongo_uri, st.MONGO_DB),
             batch_size=batch_size,
             run_once=run_once,
+            heartbeat=Heartbeat("dlq", st.HEARTBEAT_DIR),
         )

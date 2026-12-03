@@ -16,7 +16,18 @@ from datetime import UTC, datetime
 from real_estate_price_tracking_systems.bootstrap import AppContainer
 from real_estate_price_tracking_systems.domain.entities import CrawlerConfig, RunMode
 from real_estate_price_tracking_systems.domain.services import SiteRunState, decide_run
-from real_estate_price_tracking_systems.entrypoints._runtime import configure_runtime, run_service
+from real_estate_price_tracking_systems.entrypoints._runtime import (
+    configure_runtime,
+    run_service,
+    serve_metrics,
+)
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import (
+    CRAWL_LAST_ITEMS,
+    CRAWL_RUNS,
+    CRAWL_SECONDS,
+    LIFECYCLE_EXPIRED,
+    Heartbeat,
+)
 
 logger = logging.getLogger("crawler_scheduler")
 
@@ -32,8 +43,10 @@ class CrawlerSchedulerService:
         *,
         poll_interval_sec: float = 15.0,
         run_once: bool = False,
+        heartbeat: Heartbeat | None = None,
     ) -> None:
         self.container = container or AppContainer()
+        self.heartbeat = heartbeat
         self.poll_interval_sec = poll_interval_sec
         self.run_once = run_once
         self.shutdown_event = asyncio.Event()
@@ -75,17 +88,36 @@ class CrawlerSchedulerService:
     async def _execute_crawl(self, site_id: str, mode: RunMode) -> None:
         """Run one crawl; after a full sweep, apply lifecycle and refresh the Gold views."""
         self.active_crawls.add(site_id)
+        started, result = time.monotonic(), "ok"
         try:
             run_id = await self.container.crawl_site_uc.execute(site_id, run_mode=mode)
             logger.info("Completed crawl session for '%s': run_id=%s", site_id, run_id)
+            result = await self._record_run_outcome(site_id, mode, run_id)
             if mode is RunMode.FULL_SWEEP and run_id:
-                await self._after_full_sweep(run_id)
+                await self._after_full_sweep(site_id, run_id)
         except Exception:
+            result = "error"
             logger.exception("Error executing crawl for '%s'", site_id)
         finally:
             self.active_crawls.discard(site_id)
+            CRAWL_RUNS.labels(site_id, mode.value, result).inc()
+            CRAWL_SECONDS.labels(site_id, mode.value).observe(time.monotonic() - started)
 
-    async def _after_full_sweep(self, run_id: str) -> None:
+    async def _record_run_outcome(self, site_id: str, mode: RunMode, run_id: str) -> str:
+        """Export what the run achieved; the use case marks bad runs 'failed' without raising."""
+        if not run_id:
+            return "ok"  # the feed is disabled
+        try:
+            details = await self.container.lifecycle_repo.get_run_details(run_id)
+        except Exception as exc:
+            logger.warning("Could not read crawl run '%s': %s", run_id, exc)
+            return "ok"
+        if not details:
+            return "ok"
+        CRAWL_LAST_ITEMS.labels(site_id, mode.value).set(details.get("items_scraped") or 0)
+        return "ok" if details.get("status") == "completed" else "failed"
+
+    async def _after_full_sweep(self, site_id: str, run_id: str) -> None:
         lifecycle = self.container.apply_lifecycle_uc
         try:
             # Let the Silver/Gold consumers drain this run's backlog first, otherwise listings
@@ -93,6 +125,7 @@ class CrawlerSchedulerService:
             if await lifecycle.wait_for_ingestion(run_id):
                 stats = await lifecycle.execute(run_id)
                 logger.info("Lifecycle applied for '%s': %s", run_id, stats)
+                LIFECYCLE_EXPIRED.labels(site_id).inc(int(stats.get("expired") or 0))
             else:
                 logger.warning(
                     "Skipping lifecycle for run '%s': consumers have not ingested enough of it.",
@@ -158,6 +191,8 @@ class CrawlerSchedulerService:
             await c.start_publisher()
 
             while not self.shutdown_event.is_set():
+                if self.heartbeat is not None:
+                    self.heartbeat.beat()  # a standby is healthy too
                 if not await self._lead():
                     if self.run_once:
                         break
@@ -189,7 +224,12 @@ def main() -> None:
     args = parser.parse_args()
 
     configure_runtime()
-    service = CrawlerSchedulerService(poll_interval_sec=args.poll_interval, run_once=args.once)
+    settings = serve_metrics()
+    service = CrawlerSchedulerService(
+        poll_interval_sec=args.poll_interval,
+        run_once=args.once,
+        heartbeat=Heartbeat("scheduler", settings.HEARTBEAT_DIR, min_interval=0),
+    )
     run_service(service.run(), service.shutdown_event.set)
 
 
