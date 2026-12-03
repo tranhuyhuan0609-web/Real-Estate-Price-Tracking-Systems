@@ -7,7 +7,7 @@ schedule_times:
 - '11:00'
 - '17:00'
 - '23:00'
-interval_seconds: null
+interval_seconds: 1800
 request:
   url: https://api5.meeyland.com/v1/articles/search
   method: POST
