@@ -370,6 +370,55 @@ def test_a_broken_selector_is_counted_and_logged_once(caplog: pytest.LogCaptureF
     assert sum("selector '//p['" in r.getMessage() for r in caplog.records) == 1
 
 
+def test_regex_selector_reads_a_value_from_script_text() -> None:
+    page = Selector(
+        text="<script>init({ wardId: 9995, latitude: 21.0025674, longitude: 105.96486 });</script>"
+    )
+    s = spider()
+    assert (
+        s._extract_selector_value(page, r"regex:script::text -> latitude:\s*(-?\d+\.\d+)")
+        == "21.0025674"
+    )
+    assert (
+        s._extract_selector_value(page, r"regex:script::text -> longitude:\s*(-?\d+\.\d+)")
+        == "105.96486"
+    )
+
+
+def test_regex_selector_without_a_match_or_a_node_is_none() -> None:
+    page = Selector(text="<script>nothing here</script><p>x</p>")
+    s = spider()
+    assert s._extract_selector_value(page, r"regex:script::text -> latitude:\s*(\d+)") is None
+    assert s._extract_selector_value(page, r"regex:div.missing::text -> (\d+)") is None
+
+
+def test_regex_without_a_group_returns_the_whole_match() -> None:
+    page = Selector(text="<script>pid = 46600793;</script>")
+    assert spider()._extract_selector_value(page, r"regex:script::text -> \d{6,}") == "46600793"
+
+
+def test_commas_inside_a_regex_are_not_fallback_separators() -> None:
+    page = Selector(text="<script>a = {x: 1, y: 22};</script>")
+    assert spider()._extract_selector_value(page, r"regex:script::text -> y:\s*(\d+), z") is None
+    assert spider()._extract_selector_value(page, r"regex:script::text -> x:\s*(\d+)") == "1"
+
+
+def test_a_regex_selector_works_as_a_detail_page_field() -> None:
+    from real_estate_price_tracking_systems.infrastructure.crawler.spiders.generic_html_spider import (
+        GenericHtmlSpider,
+    )
+
+    config = make_config(
+        detail_page={
+            "enabled": True,
+            "fields": {
+                "lat": r"regex://script[contains(text(), 'latitude')]/text() -> latitude:\s*(-?\d+\.\d+)"
+            },
+        }
+    )
+    assert GenericHtmlSpider(config).detail_cfg.fields["lat"].startswith("regex:")
+
+
 # --- factory ---------------------------------------------------------------------------------
 
 

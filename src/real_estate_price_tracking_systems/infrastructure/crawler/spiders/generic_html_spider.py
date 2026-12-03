@@ -47,7 +47,8 @@ class GenericHtmlSpider(Spider):
 
     * CSS or XPath; ``::text`` selectors join their text nodes;
     * ``::attr(name)`` or ``@name`` to read an attribute of the card itself;
-    * ``json:<selector> -> <path>``;
+    * ``json:<selector> -> <path>``, or ``regex:<selector> -> <pattern>`` for a value inside script
+      text that is not JSON (the first capture group is the value);
     * several of the above separated by commas, tried in order until one yields a value.
 
     How a crawl ended is reported like the API spider: ``aborted_reason`` for an error or a block
@@ -87,7 +88,7 @@ class GenericHtmlSpider(Spider):
             return None
         selector_str = selector_str.strip()
 
-        if "," in selector_str and not selector_str.startswith("json:"):
+        if "," in selector_str and not selector_str.startswith(("json:", "regex:")):
             parts = [p.strip() for p in _SELECTOR_SPLIT.split(selector_str) if p.strip()]
             if len(parts) > 1:
                 for part in parts:
@@ -106,6 +107,8 @@ class GenericHtmlSpider(Spider):
         try:
             if selector_str.startswith("json:"):
                 return self._embedded_json(context, selector_str)
+            if selector_str.startswith("regex:"):
+                return self._regex_value(context, selector_str)
             own_attr = _own_attribute(selector_str)
             if own_attr is not None:
                 value = _clean(context.attrib.get(own_attr))
@@ -145,6 +148,20 @@ class GenericHtmlSpider(Spider):
         prefix, json_path = selector_str[5:].split("->", 1)
         script = self._extract_selector_value(context, prefix.strip())
         return extract_by_json_path(json.loads(script), json_path.strip()) if script else None
+
+    def _regex_value(self, context: Selector, selector_str: str) -> Any:
+        """``regex:<css_or_xpath> -> <pattern>``: the first capture group of ``pattern`` in the text.
+
+        For values that live in script text but are not JSON, such as a JavaScript object literal
+        (``latitude: 21.0025``). The pattern is searched in the joined text of the selected nodes;
+        no match gives None.
+        """
+        prefix, pattern = selector_str[6:].split("->", 1)
+        text = self._extract_selector_value(context, prefix.strip())
+        if not text:
+            return None
+        match = re.search(pattern.strip(), str(text))
+        return (match.group(1) if match.groups() else match.group(0)) if match else None
 
     # ------------------------------------------------------------------ requests
     async def _send_request(

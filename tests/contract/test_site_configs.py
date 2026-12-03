@@ -52,11 +52,33 @@ def test_every_portal_is_a_configured_site() -> None:
         )
 
 
+def _regex_selector_errors(field: str, part: str) -> list[str]:
+    """``regex:<selector> -> <pattern>``: both halves must compile."""
+    if "->" not in part:
+        return [f"{field}: {part!r}: missing '->' between the selector and the pattern"]
+    selector, pattern = part[len("regex:") :].split("->", 1)
+    errors = []
+    try:
+        re.compile(pattern.strip())
+    except re.error as exc:
+        errors.append(f"{field}: regex {pattern.strip()!r}: {exc}")
+    try:
+        _PROBE.xpath(selector.strip()) if selector.strip().startswith(
+            ("/", "./", "(")
+        ) else _PROBE.css(selector.strip())
+    except Exception as exc:
+        errors.append(f"{field}: {selector.strip()!r}: {exc}")
+    return errors
+
+
 def selector_errors(fields: dict[str, str]) -> list[str]:
     """Compile every selector part; return one message per part that does not compile."""
     errors: list[str] = []
     for field, value in fields.items():
         for part in (p.strip() for p in _TOP_LEVEL_COMMA.split(value) if p.strip()):
+            if part.startswith("regex:"):
+                errors.extend(_regex_selector_errors(field, part))
+                continue
             if part.startswith(("json:", "::attr(", "@")):
                 continue  # embedded-JSON paths and bare attribute shortcuts are not selectors
             try:
@@ -89,3 +111,11 @@ def test_selector_check_catches_broken_xpath_and_css() -> None:
         }
     )
     assert [e.split(":")[0] for e in errors] == ["xpath", "css"]
+
+
+def test_selector_check_validates_regex_selectors() -> None:
+    assert not selector_errors({"lat": r"regex://script/text() -> latitude:\s*(-?\d+\.\d+)"})
+    broken = selector_errors(
+        {"a": "regex://script/text() -> (unclosed", "b": "regex:div[ -> x", "c": "regex:p"}
+    )
+    assert len(broken) == 3
