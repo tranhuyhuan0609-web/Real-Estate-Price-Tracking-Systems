@@ -3,13 +3,15 @@ RUN := uv run --frozen
 COMPOSE := docker compose --env-file .env -f docker/docker-compose.yml
 SRC := src tests migrations scripts
 
-.PHONY: telegram-chat-id telegram-test up-monitoring help install lock lint format typecheck test cov check clean up down ps logs migrate schema test-integration
+.PHONY: sync-configs backup-now telegram-chat-id telegram-test up-monitoring help install lock lint format typecheck test cov check clean up down ps logs migrate schema test-integration
 
 help:
 	@echo "install    Create .venv from uv.lock"
 	@echo "lock       Re-resolve uv.lock and export requirements.lock (Docker)"
 	@echo "lint       ruff check + ruff format --check"
 	@echo "format     Apply ruff fixes and formatting"
+	@echo "sync-configs     Upsert configs/sites/*.yaml into crawler_configs (host, needs the stack up)"
+	@echo "backup-now       Dump Postgres and Mongo to ./backups right now"
 	@echo "schema     Regenerate sql/init.sql from migrations/ (after adding a migration)"
 	@echo "test-integration  PostGIS + MongoDB in throwaway containers (needs Docker)"
 	@echo "typecheck  mypy (strict)"
@@ -81,3 +83,10 @@ telegram-test:
 
 up-monitoring: .env
 	$(COMPOSE) --profile monitoring up -d --build --remove-orphans
+
+sync-configs:
+	$(RUN) realestate sync-configs
+
+backup-now:
+	$(COMPOSE) run --rm pg-backup once
+	$(COMPOSE) run --rm mongo-backup once
