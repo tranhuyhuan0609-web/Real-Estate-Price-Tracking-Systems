@@ -97,13 +97,14 @@ UPDATE_DETAILS = """
     WHERE listing_key = %(key)s
       AND (
           url, title, description, city_name, district_name, ward_name,
-          lng, lat, legal_status, thumbnail_url
+          lng, lat, legal_status, thumbnail_url, media_list
       ) IS DISTINCT FROM (
           %(url)s, %(title)s,
           COALESCE(%(description)s, description), COALESCE(%(city)s, city_name),
           COALESCE(%(district)s, district_name), COALESCE(%(ward)s, ward_name),
           COALESCE(%(lng)s, lng), COALESCE(%(lat)s, lat),
-          COALESCE(%(legal)s, legal_status), COALESCE(%(thumb)s, thumbnail_url)
+          COALESCE(%(legal)s, legal_status), COALESCE(%(thumb)s, thumbnail_url),
+          COALESCE(%(media)s::jsonb, media_list)
       )
 """
 
