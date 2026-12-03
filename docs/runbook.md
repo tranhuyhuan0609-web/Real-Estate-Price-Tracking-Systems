@@ -140,6 +140,10 @@ Bots can message a **chat id**, and only after you message them first.
 Firing alerts repeat every 4 hours; resolved ones are announced. Silence an alert during maintenance
 in the Alertmanager UI.
 
+### Price-drop alerts
+
+With `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` set, the scheduler leader sends a digest of the price drops of at least `PRICE_DROP_ALERT_MIN_PERCENT` recorded since the last digest, checked every `PRICE_DROP_ALERT_INTERVAL_SEC` (0 turns it off). The position is kept in `notification_state` (`price_drop_alert`): the first run only records it, so nothing old is announced. To resend, lower the value; to skip a backlog, set it to the newest `history_id`. A failed send leaves the position unchanged and is retried at the next check.
+
 ### Dashboard
 
 `docker compose --profile monitoring up -d` also starts Grafana at http://localhost:17106 (user `admin`, password `GRAFANA_ADMIN_PASSWORD`). The datasources and the **Real estate overview** dashboard (`docker/grafana/dashboards/overview.json`) are provisioned from files, so edits made in the UI are not kept: change the JSON and restart Grafana. Listings are read through the role `grafana_ro`, which the one-shot `grafana-db-setup` service creates on every start (password `GRAFANA_DB_PASSWORD`); it can read every table except `advertisers`. Set both passwords in `.env` before exposing the port beyond localhost.

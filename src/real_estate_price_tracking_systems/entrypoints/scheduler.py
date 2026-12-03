@@ -55,6 +55,7 @@ class CrawlerSchedulerService:
         self.active_crawls: set[str] = set()
         self._partitions_checked = 0.0
         self._backups_checked = 0.0
+        self._drops_checked = 0.0
         self._standby_logged = False
         # Full-sweep slot already launched per feed. Guards against relaunching the same slot when
         # the run failed before it could be recorded in crawl_runs.
@@ -179,6 +180,22 @@ class CrawlerSchedulerService:
         except OSError as exc:
             logger.warning("Could not read backup directory %s: %s", backup_dir, exc)
 
+    async def _notify_price_drops(self) -> None:
+        """Send the digest of new price drops; a failed send is retried on the next tick."""
+        uc = self.container.price_drop_uc
+        if uc is None:
+            return
+        now = time.monotonic()
+        interval = self.container.settings.PRICE_DROP_ALERT_INTERVAL_SEC
+        if self._drops_checked and now - self._drops_checked < interval:
+            return
+        self._drops_checked = now
+        try:
+            if sent := await uc.execute():
+                logger.info("Reported %d price drop(s) to Telegram.", sent)
+        except Exception as exc:
+            logger.warning("Price-drop alert failed: %s", type(exc).__name__)
+
     async def _maintain_partitions(self) -> None:
         """Keep the monthly price-history partitions created ahead of the data."""
         now = time.monotonic()
@@ -217,6 +234,7 @@ class CrawlerSchedulerService:
                     continue
                 await self._maintain_partitions()
                 self._export_backup_ages()
+                await self._notify_price_drops()
                 try:
                     for config, mode in await self.get_due_sites():
                         task = asyncio.create_task(self._execute_crawl(config.site_id, mode))

@@ -105,7 +105,7 @@ async def test_recent_chats_are_deduplicated_newest_first_with_readable_names() 
 @pytest.fixture
 def telegram_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", TOKEN)
-    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "")  # beats a real value in .env
     load_settings.cache_clear()
 
 

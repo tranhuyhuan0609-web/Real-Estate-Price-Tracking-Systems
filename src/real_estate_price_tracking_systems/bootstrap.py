@@ -27,6 +27,9 @@ from real_estate_price_tracking_systems.application.use_cases.crawl_site import 
 from real_estate_price_tracking_systems.application.use_cases.ingest_silver_gold import (
     ProcessSilverGoldUseCase,
 )
+from real_estate_price_tracking_systems.application.use_cases.notify_price_drops import (
+    NotifyPriceDropsUseCase,
+)
 from real_estate_price_tracking_systems.application.use_cases.store_bronze import (
     StoreBronzeUseCase,
 )
@@ -49,6 +52,10 @@ from real_estate_price_tracking_systems.infrastructure.messaging.producer import
 )
 from real_estate_price_tracking_systems.infrastructure.messaging.raw_consumer import (
     RawEventConsumerService,
+)
+from real_estate_price_tracking_systems.infrastructure.notifications.telegram import TelegramClient
+from real_estate_price_tracking_systems.infrastructure.notifications.telegram_notifier import (
+    TelegramNotifier,
 )
 from real_estate_price_tracking_systems.infrastructure.observability.metrics import Heartbeat
 from real_estate_price_tracking_systems.infrastructure.persistence.mongo import (
@@ -76,6 +83,9 @@ from real_estate_price_tracking_systems.infrastructure.persistence.postgres.life
 )
 from real_estate_price_tracking_systems.infrastructure.persistence.postgres.listing_repo import (
     PgListingRepository,
+)
+from real_estate_price_tracking_systems.infrastructure.persistence.postgres.price_drop_repo import (
+    PgPriceDropRepository,
 )
 
 logger = logging.getLogger(__name__)
@@ -176,6 +186,19 @@ class AppContainer:
     @cached_property
     def lifecycle_repo(self) -> PgLifecycleRepository:
         return PgLifecycleRepository(self.pg_pool)
+
+    @cached_property
+    def price_drop_uc(self) -> NotifyPriceDropsUseCase | None:
+        """The price-drop digest; None while Telegram is not configured or the alert is off."""
+        s = self.settings
+        token = s.TELEGRAM_BOT_TOKEN.get_secret_value()
+        if not (token and s.TELEGRAM_CHAT_ID and s.PRICE_DROP_ALERT_INTERVAL_SEC > 0):
+            return None
+        return NotifyPriceDropsUseCase(
+            PgPriceDropRepository(self.pg_pool),
+            TelegramNotifier(TelegramClient(token), s.TELEGRAM_CHAT_ID),
+            min_percent=s.PRICE_DROP_ALERT_MIN_PERCENT,
+        )
 
     @cached_property
     def known_listings(self) -> PgKnownListings:
