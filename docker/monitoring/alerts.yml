@@ -43,6 +43,13 @@ groups:
           summary: "{{ $labels.consumer }} đang tồn {{ $value | humanize }} tin chưa xử lý"
           action: "Tăng replicas của worker (topic có 4 partition) hoặc kiểm tra DB chậm"
 
+      - alert: CrawlReturnedNothing
+        expr: realestate_crawl_last_items == 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Lượt crawl {{ $labels.mode }} gần nhất của {{ $labels.site }} lấy được 0 tin"
+          action: "Sàn đổi URL/giao diện hoặc chặn bot? Mở URL trong configs/sites/{{ $labels.site }}.yaml, xem docs/runbook.md mục 7"
+
       - alert: ParseErrorsSpiking
         expr: sum by (site, stage) (increase(realestate_parse_errors_total[1h])) > 50
         labels: {severity: warning}
