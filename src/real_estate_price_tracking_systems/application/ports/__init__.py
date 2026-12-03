@@ -1,3 +1,4 @@
+from real_estate_price_tracking_systems.application.ports.bronze_repository import BronzeRepository
 from real_estate_price_tracking_systems.application.ports.config_repository import (
     ConfigRepository,
 )
@@ -15,6 +16,7 @@ from real_estate_price_tracking_systems.application.ports.listing_repository imp
 from real_estate_price_tracking_systems.application.ports.spider import Spider
 
 __all__ = [
+    "BronzeRepository",
     "ConfigRepository",
     "CrawlRunRepository",
     "EventPublisher",
