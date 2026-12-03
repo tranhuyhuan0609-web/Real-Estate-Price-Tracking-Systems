@@ -19,6 +19,11 @@ from real_estate_price_tracking_systems.application.ports.listing_verifier impor
     ListingVerifier,
     Liveness,
 )
+from real_estate_price_tracking_systems.application.ports.notifier import Notifier
+from real_estate_price_tracking_systems.application.ports.price_drop_repository import (
+    PriceDrop,
+    PriceDropRepository,
+)
 from real_estate_price_tracking_systems.application.ports.spider import Spider
 
 __all__ = [
@@ -33,5 +38,8 @@ __all__ = [
     "ListingRepository",
     "ListingVerifier",
     "Liveness",
+    "Notifier",
+    "PriceDrop",
+    "PriceDropRepository",
     "Spider",
 ]

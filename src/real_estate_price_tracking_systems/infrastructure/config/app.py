@@ -20,3 +20,6 @@ class AppSettings(BaseSubSettings):
     # full control of the bot.
     TELEGRAM_BOT_TOKEN: SecretStr = SecretStr("")
     TELEGRAM_CHAT_ID: str = ""
+    # Digest of new price drops of at least this many percent, checked this often (0 = off).
+    PRICE_DROP_ALERT_MIN_PERCENT: float = 10.0
+    PRICE_DROP_ALERT_INTERVAL_SEC: int = 600

@@ -254,5 +254,15 @@ CREATE INDEX idx_mv_steep_drops_listing ON mv_steep_price_drops_7d(listing_key);
 
 INSERT INTO alembic_version (version_num) VALUES ('001_initial') RETURNING alembic_version.version_num;
 
+-- Running upgrade 001_initial -> 002_notification_state
+
+CREATE TABLE notification_state (
+            name TEXT PRIMARY KEY,
+            value BIGINT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );;
+
+UPDATE alembic_version SET version_num='002_notification_state' WHERE alembic_version.version_num = '001_initial';
+
 COMMIT;
 

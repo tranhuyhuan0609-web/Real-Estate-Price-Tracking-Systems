@@ -21,6 +21,9 @@ from real_estate_price_tracking_systems.infrastructure.persistence.postgres.know
 from real_estate_price_tracking_systems.infrastructure.persistence.postgres.listing_repo import (
     PgListingRepository,
 )
+from real_estate_price_tracking_systems.infrastructure.persistence.postgres.price_drop_repo import (
+    PgPriceDropRepository,
+)
 from tests.fakes import make_item
 
 T0 = datetime(2026, 11, 1, 10, 0, tzinfo=UTC)
@@ -764,3 +767,32 @@ async def test_known_listings_are_the_active_ones_with_an_unchanged_price(
     assert unchanged == {"meeyland_1", "meeyland_2"}
     assert await known.unchanged({"meeyland_1": 1_900_000_000}) == set()  # the price moved
     assert await known.unchanged({}) == set()
+
+
+# --- price-drop alerts -----------------------------------------------------------------------
+
+
+async def test_price_drop_repository_reports_each_drop_once(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    drops = PgPriceDropRepository(pg_pool)
+    assert await drops.latest_history_id() == 0 and await drops.get_watermark() is None
+
+    await repo.ingest_batch_transactional([obs(item(1, price=2_000_000_000), T0)])
+    await repo.ingest_batch_transactional([obs(item(1, price=1_700_000_000), T0 + DAY)])  # -15%
+    await repo.ingest_batch_transactional([obs(item(2, price=2_000_000_000), T0)])
+    await repo.ingest_batch_transactional([obs(item(2, price=1_950_000_000), T0 + DAY)])  # -2.5%
+    latest = await drops.latest_history_id()
+
+    found = await drops.drops_between(0, latest, 10.0, 50)
+    assert [(d.listing_key, d.percent) for d in found] == [("meeyland_1", -15.0)]
+    assert (found[0].old_price_vnd, found[0].new_price_vnd) == (2_000_000_000, 1_700_000_000)
+    assert await drops.drops_between(latest, latest, 10.0, 50) == []  # already reported
+
+    await drops.set_watermark(latest)
+    await drops.set_watermark(latest + 1)  # upsert
+    assert await drops.get_watermark() == latest + 1
+
+    async with pg_pool.connection() as conn:
+        await conn.execute("UPDATE listings SET status = 'expired'")
+    assert await drops.drops_between(0, latest, 10.0, 50) == []  # an expired listing is not news
