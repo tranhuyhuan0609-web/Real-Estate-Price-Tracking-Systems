@@ -12,7 +12,10 @@ import sys
 from collections.abc import Callable, Coroutine
 from typing import Any
 
-from real_estate_price_tracking_systems.infrastructure.config import load_settings
+from real_estate_price_tracking_systems.infrastructure.config import Settings, load_settings
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import (
+    start_metrics_server,
+)
 
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
@@ -28,6 +31,13 @@ def configure_runtime() -> None:
                 reconfigure(encoding="utf-8")
 
     logging.basicConfig(level=load_settings().CRAWLER_LOG_LEVEL, format=LOG_FORMAT, force=True)
+
+
+def serve_metrics() -> Settings:
+    """Start the Prometheus endpoint for long-running services (not for CLI commands)."""
+    settings = load_settings()
+    start_metrics_server(settings.METRICS_PORT)
+    return settings
 
 
 def run_service(main_coro: Coroutine[Any, Any, None], on_shutdown: Callable[[], None]) -> None:
