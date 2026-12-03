@@ -5,6 +5,7 @@ from pathlib import Path
 from real_estate_price_tracking_systems.bootstrap import AppContainer
 from real_estate_price_tracking_systems.entrypoints import cli
 from real_estate_price_tracking_systems.infrastructure.config import load_site_config
+from real_estate_price_tracking_systems.infrastructure.config.settings import Settings
 from real_estate_price_tracking_systems.infrastructure.crawler.spiders import GenericHtmlSpider
 
 MOGI = Path(__file__).resolve().parents[2] / "configs" / "sites" / "mogi.yaml"
@@ -14,7 +15,14 @@ def test_the_flag_reaches_the_container_and_the_spider() -> None:
     config = load_site_config(MOGI)
     assert config.detail_page.skip_known
 
-    normal, forced = AppContainer(), AppContainer(refetch_details=True)
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        POSTGRES_USER="u",
+        POSTGRES_PASSWORD="p",
+        POSTGRES_DB="d",
+        MONGO_PASSWORD="m",
+    )
+    normal, forced = AppContainer(settings), AppContainer(settings, refetch_details=True)
     normal_spider = normal._create_spider(config)
     forced_spider = forced._create_spider(config)
 
