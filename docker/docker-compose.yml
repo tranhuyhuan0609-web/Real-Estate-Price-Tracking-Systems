@@ -170,6 +170,10 @@ services:
     environment:
       <<: *app-env
       BACKUP_DIR: /backups # the scheduler exports the age of the newest dump (read-only)
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-} # price-drop digest; empty = off
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      PRICE_DROP_ALERT_MIN_PERCENT: ${PRICE_DROP_ALERT_MIN_PERCENT:-10}
+      PRICE_DROP_ALERT_INTERVAL_SEC: ${PRICE_DROP_ALERT_INTERVAL_SEC:-600}
     volumes:
       - ${BACKUP_HOST_DIR:-../backups}:/backups:ro
     command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.scheduler"]
