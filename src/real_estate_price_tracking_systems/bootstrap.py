@@ -20,6 +20,7 @@ from aiokafka import AIOKafkaConsumer
 from psycopg_pool import AsyncConnectionPool
 from pymongo import AsyncMongoClient
 
+from real_estate_price_tracking_systems.application.ports import Spider
 from real_estate_price_tracking_systems.application.use_cases.apply_lifecycle import (
     ApplyLifecycleUseCase,
 )
@@ -36,6 +37,7 @@ from real_estate_price_tracking_systems.application.use_cases.store_bronze impor
 from real_estate_price_tracking_systems.application.use_cases.sync_site_configs import (
     SyncSiteConfigsUseCase,
 )
+from real_estate_price_tracking_systems.domain.entities import CrawlerConfig
 from real_estate_price_tracking_systems.infrastructure.config import Settings, load_settings
 from real_estate_price_tracking_systems.infrastructure.crawler.listing_verifier import (
     HttpListingVerifier,
@@ -94,8 +96,10 @@ logger = logging.getLogger(__name__)
 class AppContainer:
     """Lazy dependency container. Use as ``async with`` so connections are closed on exit."""
 
-    def __init__(self, settings: Settings | None = None) -> None:
+    def __init__(self, settings: Settings | None = None, *, refetch_details: bool = False) -> None:
         self.settings = settings or load_settings()
+        # True: every detail page is fetched, whatever detail_page.skip_known says (backfills).
+        self.refetch_details = refetch_details
         self._pg_opened = False
         self._publisher_started = False
 
@@ -200,6 +204,10 @@ class AppContainer:
             min_percent=s.PRICE_DROP_ALERT_MIN_PERCENT,
         )
 
+    def _create_spider(self, config: CrawlerConfig) -> Spider:
+        known = None if self.refetch_details else self.known_listings
+        return create_spider(config, known)
+
     @cached_property
     def known_listings(self) -> PgKnownListings:
         return PgKnownListings(self.pg_pool)
@@ -216,7 +224,7 @@ class AppContainer:
             crawl_run_repo=self.crawl_run_repo,
             event_publisher=self.publisher,
             kafka_topic=self.settings.KAFKA_RAW_TOPIC,
-            spider_factory=lambda config: create_spider(config, self.known_listings),
+            spider_factory=self._create_spider,
         )
 
     @cached_property

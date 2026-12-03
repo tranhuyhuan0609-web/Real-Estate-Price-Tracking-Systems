@@ -6,6 +6,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `crawl --refetch-details`: fetch every detail page once, ignoring `skip_known`, to backfill a field a mapping has just gained.
 - `join:<selector>` selector (text of several elements joined with ", "); mogi and homedy now read the full address from the detail page, so their listings get a ward (was 0% and 1%).
 - Telegram digest of new price drops (`PRICE_DROP_ALERT_MIN_PERCENT`, default 10, every `PRICE_DROP_ALERT_INTERVAL_SEC`, default 600): each drop once, nothing on the first run, a failed send is retried. New table `notification_state` (migration 002).
 - Grafana dashboard (`--profile monitoring`, http://localhost:17106): active listings by feed, median price per m² by district, new listings and price changes per day, latest crawl runs, steepest price drops, consumer lag. Reads Postgres through the read-only role `grafana_ro` (no access to advertisers).
