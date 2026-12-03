@@ -27,7 +27,7 @@ install:
 
 lock:
 	uv lock
-	uv export --frozen --no-dev --no-emit-project -o requirements.lock
+	uv export --frozen --no-dev --no-emit-project --no-header -o requirements.lock
 
 lint:
 	$(RUN) ruff check $(SRC)
