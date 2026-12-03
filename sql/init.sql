@@ -264,5 +264,52 @@ CREATE TABLE notification_state (
 
 UPDATE alembic_version SET version_num='002_notification_state' WHERE alembic_version.version_num = '001_initial';
 
+-- Running upgrade 002_notification_state -> 003_unique_listings
+
+CREATE VIEW unique_listings AS
+SELECT DISTINCT ON (l.property_fingerprint)
+    l.listing_key, l.property_fingerprint, l.source, l.category, l.property_type,
+    l.area_m2, l.current_price_vnd, l.current_price_per_m2, l.last_seen_at,
+    g.duplicate_count, g.portals
+FROM listings l
+JOIN (
+    SELECT property_fingerprint,
+           COUNT(*) AS duplicate_count,
+           ARRAY_AGG(DISTINCT source ORDER BY source) AS portals
+    FROM listings
+    WHERE status = 'active' AND property_fingerprint IS NOT NULL
+    GROUP BY property_fingerprint
+) g ON g.property_fingerprint = l.property_fingerprint
+WHERE l.status = 'active'
+ORDER BY l.property_fingerprint, l.last_seen_at DESC, l.listing_key;;
+
+DROP MATERIALIZED VIEW mv_ward_avg_price_per_m2;;
+
+CREATE MATERIALIZED VIEW mv_ward_avg_price_per_m2 AS
+SELECT
+    d.city_name,
+    d.district_name,
+    COALESCE(d.ward_name, '') AS ward_name,
+    l.category,
+    l.property_type,
+    COUNT(l.listing_key) AS total_active_listings,
+    ROUND(AVG(l.current_price_per_m2), 0) AS avg_price_per_m2_vnd,
+    ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY l.current_price_per_m2)::NUMERIC, 0) AS median_price_per_m2_vnd,
+    ROUND(MIN(l.current_price_per_m2), 0) AS min_price_per_m2_vnd,
+    ROUND(MAX(l.current_price_per_m2), 0) AS max_price_per_m2_vnd,
+    NOW() AS refreshed_at
+FROM unique_listings l
+JOIN listing_details d ON l.listing_key = d.listing_key
+WHERE true
+  
+  -- Drop obvious data-entry errors (a price per m2 outside 1M..2B VND) so they cannot skew averages.
+  AND l.current_price_per_m2 BETWEEN 1000000 AND 2000000000
+  AND d.city_name IS NOT NULL
+GROUP BY d.city_name, d.district_name, COALESCE(d.ward_name, ''), l.category, l.property_type;
+CREATE UNIQUE INDEX uq_mv_ward_avg_price
+    ON mv_ward_avg_price_per_m2(city_name, district_name, ward_name, category, property_type);;
+
+UPDATE alembic_version SET version_num='003_unique_listings' WHERE alembic_version.version_num = '002_notification_state';
+
 COMMIT;
 

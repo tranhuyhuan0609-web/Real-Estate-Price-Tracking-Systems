@@ -37,6 +37,10 @@ def test_init_sql_creates_the_expected_schema() -> None:
     assert "function ensure_price_history_partitions" in sql
     assert "create materialized view mv_ward_avg_price_per_m2" in sql
     assert "create materialized view mv_steep_price_drops_7d" in sql
+    assert "create view unique_listings" in sql
+    assert (
+        "from unique_listings" in sql.split("create materialized view mv_ward_avg_price_per_m2")[-1]
+    )
 
 
 def test_schema_needs_postgis_image() -> None:

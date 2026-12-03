@@ -796,3 +796,49 @@ async def test_price_drop_repository_reports_each_drop_once(
     async with pg_pool.connection() as conn:
         await conn.execute("UPDATE listings SET status = 'expired'")
     assert await drops.drops_between(0, latest, 10.0, 50) == []  # an expired listing is not news
+
+
+# --- unique properties -----------------------------------------------------------------------
+
+
+def located(it: ParsedListingItem, fingerprint: str) -> ParsedListingItem:
+    details = it.details.model_copy(update={"city_name": "Hà Nội", "district_name": "Cầu Giấy"})
+    return it.model_copy(update={"property_fingerprint": fingerprint, "details": details})
+
+
+async def test_a_property_listed_on_two_portals_counts_once(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    await repo.ingest_batch_transactional(
+        [
+            obs(located(item(1, source="meeyland"), "fp-x"), T0),
+            obs(
+                located(item(1, source="mogi"), "fp-x"), T0 + DAY
+            ),  # seen later: the representative
+            obs(located(item(2, source="meeyland"), "fp-y"), T0),
+        ]
+    )
+
+    rows = await fetch(
+        pg_pool,
+        "SELECT listing_key, duplicate_count, portals FROM unique_listings ORDER BY listing_key",
+    )
+    assert [(r["listing_key"], r["duplicate_count"], r["portals"]) for r in rows] == [
+        ("meeyland_2", 1, ["meeyland"]),
+        ("mogi_1", 2, ["meeyland", "mogi"]),
+    ]
+
+    async with pg_pool.connection() as conn:
+        await conn.execute("REFRESH MATERIALIZED VIEW mv_ward_avg_price_per_m2")
+    (stat,) = await fetch(pg_pool, "SELECT total_active_listings FROM mv_ward_avg_price_per_m2")
+    assert stat["total_active_listings"] == 2  # three listings, two properties
+
+    async with pg_pool.connection() as conn:
+        await conn.execute("UPDATE listings SET status = 'expired' WHERE listing_key = 'mogi_1'")
+    rows = await fetch(
+        pg_pool, "SELECT listing_key, duplicate_count FROM unique_listings ORDER BY 1"
+    )
+    assert [(r["listing_key"], r["duplicate_count"]) for r in rows] == [
+        ("meeyland_1", 1),  # the surviving copy represents the property again
+        ("meeyland_2", 1),
+    ]

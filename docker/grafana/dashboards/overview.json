@@ -25,7 +25,7 @@
    "gridPos": {
     "x": 0,
     "y": 0,
-    "w": 6,
+    "w": 3,
     "h": 4
    },
    "targets": [
@@ -39,6 +39,62 @@
      "rawQuery": true,
      "editorMode": "code",
      "rawSql": "SELECT COUNT(*) FROM listings WHERE status='active'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "blue"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none"
+   }
+  },
+  {
+   "id": 15,
+   "type": "stat",
+   "title": "Unique properties",
+   "datasource": {
+    "type": "postgres",
+    "uid": "pg"
+   },
+   "gridPos": {
+    "x": 3,
+    "y": 0,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "postgres",
+      "uid": "pg"
+     },
+     "refId": "A",
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT COUNT(*) FROM unique_listings"
     }
    ],
    "fieldConfig": {
@@ -289,7 +345,7 @@
   {
    "id": 6,
    "type": "barchart",
-   "title": "Median sale price per m² by district (million VND)",
+   "title": "Median sale price per m² by district, unique properties (million VND)",
    "datasource": {
     "type": "postgres",
     "uid": "pg"
@@ -310,7 +366,7 @@
      "format": "table",
      "rawQuery": true,
      "editorMode": "code",
-     "rawSql": "SELECT district_name || ', ' || city_name AS district,\n ROUND((percentile_cont(0.5) WITHIN GROUP (ORDER BY l.current_price_per_m2)/1e6)::numeric,1) AS median_million_per_m2\nFROM listings l JOIN listing_details d USING (listing_key)\nWHERE l.status='active' AND l.category='sale' AND l.current_price_per_m2 IS NOT NULL AND d.district_name IS NOT NULL AND d.city_name IS NOT NULL\nGROUP BY 1 HAVING COUNT(*) >= 20 ORDER BY 2 DESC LIMIT 20"
+     "rawSql": "SELECT district_name || ', ' || city_name AS district,\n ROUND((percentile_cont(0.5) WITHIN GROUP (ORDER BY l.current_price_per_m2)/1e6)::numeric,1) AS median_million_per_m2\nFROM unique_listings l JOIN listing_details d USING (listing_key)\nWHERE l.category='sale' AND l.current_price_per_m2 IS NOT NULL AND d.district_name IS NOT NULL AND d.city_name IS NOT NULL\nGROUP BY 1 HAVING COUNT(*) >= 20 ORDER BY 2 DESC LIMIT 20"
     }
    ],
    "options": {
