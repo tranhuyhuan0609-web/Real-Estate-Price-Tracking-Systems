@@ -28,6 +28,7 @@ x-app: &app
     KAFKA_GROUP_SILVER_GOLD: ${KAFKA_GROUP_SILVER_GOLD:-bds_silver_gold_pg_groups}
     KAFKA_GROUP_DLQ_WRITER: ${KAFKA_GROUP_DLQ_WRITER:-bds_dlq_writer_groups}
     CRAWLER_LOG_LEVEL: ${CRAWLER_LOG_LEVEL:-INFO}
+    METRICS_PORT: "9100" # Prometheus scrapes /metrics here (compose network only)
 
 # Fixed project name: volume names derive from it (see docs/naming.md).
 name: real-estate-price-tracking-systems
@@ -163,6 +164,13 @@ services:
   scheduler:
     <<: *app
     command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.scheduler"]
+    healthcheck:
+      # Healthy while the main loop keeps beating; a hung process is restarted.
+      test: ["CMD", "python", "-m", "real_estate_price_tracking_systems.entrypoints.healthcheck", "scheduler", "--max-age", "120"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     depends_on:
       config-sync:
         condition: service_completed_successfully
@@ -174,6 +182,13 @@ services:
   bronze-worker:
     <<: *app
     command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.bronze_worker"]
+    healthcheck:
+      # Healthy while the main loop keeps beating; a hung process is restarted.
+      test: ["CMD", "python", "-m", "real_estate_price_tracking_systems.entrypoints.healthcheck", "bronze", "--max-age", "120"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     depends_on:
       kafka-setup:
         condition: service_completed_successfully
@@ -183,6 +198,13 @@ services:
   silver-gold-worker:
     <<: *app
     command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.silver_gold_worker"]
+    healthcheck:
+      # Healthy while the main loop keeps beating; a hung process is restarted.
+      test: ["CMD", "python", "-m", "real_estate_price_tracking_systems.entrypoints.healthcheck", "silver_gold", "--max-age", "120"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     depends_on:
       config-sync:
         condition: service_completed_successfully
@@ -192,6 +214,13 @@ services:
   dlq-worker:
     <<: *app
     command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.dlq_worker"]
+    healthcheck:
+      # Healthy while the main loop keeps beating; a hung process is restarted.
+      test: ["CMD", "python", "-m", "real_estate_price_tracking_systems.entrypoints.healthcheck", "dlq", "--max-age", "120"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     depends_on:
       kafka-setup:
         condition: service_completed_successfully
