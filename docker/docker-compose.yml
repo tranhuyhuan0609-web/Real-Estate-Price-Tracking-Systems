@@ -167,6 +167,11 @@ services:
 
   scheduler:
     <<: *app
+    environment:
+      <<: *app-env
+      BACKUP_DIR: /backups # the scheduler exports the age of the newest dump (read-only)
+    volumes:
+      - ${BACKUP_HOST_DIR:-../backups}:/backups:ro
     command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.scheduler"]
     healthcheck:
       # Healthy while the main loop keeps beating; a hung process is restarted.

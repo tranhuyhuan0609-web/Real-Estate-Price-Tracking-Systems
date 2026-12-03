@@ -63,6 +63,28 @@ LIFECYCLE_EXPIRED = Counter(
 )
 
 
+BACKUP_LAST_SUCCESS = Gauge(
+    "realestate_backup_last_success_timestamp_seconds",
+    "mtime of the newest complete dump per store (postgres | mongo).",
+    ["store"],
+)
+BACKUP_STORES = ("postgres", "mongo")
+
+
+def export_backup_ages(backup_dir: str) -> dict[str, float | None]:
+    """Set BACKUP_LAST_SUCCESS from the newest finished (non-.tmp) dump of each store."""
+    found: dict[str, float | None] = {}
+    for store in BACKUP_STORES:
+        files = [
+            p for p in (Path(backup_dir) / store).glob("*") if p.is_file() and p.suffix != ".tmp"
+        ]
+        newest = max((p.stat().st_mtime for p in files), default=None)
+        found[store] = newest
+        # A store that never produced a dump reports 0, so the alert fires instead of staying silent.
+        BACKUP_LAST_SUCCESS.labels(store).set(newest or 0)
+    return found
+
+
 def start_metrics_server(port: int) -> None:
     """Serve /metrics on ``port``; 0 disables it."""
     if port <= 0:

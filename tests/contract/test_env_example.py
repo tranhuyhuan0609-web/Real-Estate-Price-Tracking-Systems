@@ -7,7 +7,14 @@ from real_estate_price_tracking_systems.infrastructure.config.settings import Se
 ENV_EXAMPLE = Path(__file__).resolve().parents[2] / ".env.example"
 
 # Read by docker compose only (host port mapping), never by the application.
-COMPOSE_ONLY = {"KAFKA_HOST_PORT", "KAFKA_UI_HOST_PORT", "MONGO_HOST_PORT", "POSTGRES_HOST_PORT"}
+COMPOSE_ONLY = {
+    "KAFKA_HOST_PORT",
+    "KAFKA_UI_HOST_PORT",
+    "MONGO_HOST_PORT",
+    "POSTGRES_HOST_PORT",
+    "BACKUP_INTERVAL_SECONDS",
+    "BACKUP_KEEP_DAYS",
+}
 
 
 def example_keys() -> set[str]:

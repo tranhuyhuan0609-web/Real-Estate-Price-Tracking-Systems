@@ -27,11 +27,13 @@ from real_estate_price_tracking_systems.infrastructure.observability.metrics imp
     CRAWL_SECONDS,
     LIFECYCLE_EXPIRED,
     Heartbeat,
+    export_backup_ages,
 )
 
 logger = logging.getLogger("crawler_scheduler")
 
 PARTITION_CHECK_INTERVAL = 24 * 3600.0
+BACKUP_CHECK_INTERVAL = 300.0
 
 
 class CrawlerSchedulerService:
@@ -52,6 +54,7 @@ class CrawlerSchedulerService:
         self.shutdown_event = asyncio.Event()
         self.active_crawls: set[str] = set()
         self._partitions_checked = 0.0
+        self._backups_checked = 0.0
         self._standby_logged = False
         # Full-sweep slot already launched per feed. Guards against relaunching the same slot when
         # the run failed before it could be recorded in crawl_runs.
@@ -162,6 +165,20 @@ class CrawlerSchedulerService:
                 logger.warning("Could not clean up interrupted crawl runs: %s", exc)
         return True
 
+    def _export_backup_ages(self) -> None:
+        """Export how old the newest dump of each store is (the BackupStale alert reads it)."""
+        backup_dir = self.container.settings.BACKUP_DIR
+        now = time.monotonic()
+        if not backup_dir or (
+            self._backups_checked and now - self._backups_checked < BACKUP_CHECK_INTERVAL
+        ):
+            return
+        self._backups_checked = now
+        try:
+            export_backup_ages(backup_dir)
+        except OSError as exc:
+            logger.warning("Could not read backup directory %s: %s", backup_dir, exc)
+
     async def _maintain_partitions(self) -> None:
         """Keep the monthly price-history partitions created ahead of the data."""
         now = time.monotonic()
@@ -199,6 +216,7 @@ class CrawlerSchedulerService:
                     await self._sleep()
                     continue
                 await self._maintain_partitions()
+                self._export_backup_ages()
                 try:
                     for config, mode in await self.get_due_sites():
                         task = asyncio.create_task(self._execute_crawl(config.site_id, mode))
