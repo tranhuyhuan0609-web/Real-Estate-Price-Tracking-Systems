@@ -45,7 +45,7 @@ docker compose --env-file .env -f docker/docker-compose.yml exec postgres sh -c 
   'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select count(*) from listings"'
 ```
 
-`make up-monitoring` adds Prometheus (http://localhost:17104) and Alertmanager (Telegram alerts).
+`make up-monitoring` adds Prometheus (http://localhost:17104), Alertmanager (Telegram alerts) and a Grafana dashboard (http://localhost:17106).
 
 ## Documentation
 

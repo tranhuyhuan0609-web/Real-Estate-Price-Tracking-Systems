@@ -6,6 +6,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Grafana dashboard (`--profile monitoring`, http://localhost:17106): active listings by feed, median price per m² by district, new listings and price changes per day, latest crawl runs, steepest price drops, consumer lag. Reads Postgres through the read-only role `grafana_ro` (no access to advertisers).
 - `detail_page.skip_known` (on for mogi, homedy, cafeland): a listing already stored with the same price keeps its detail page unfetched, except one in `refresh_every` (default 10) per run; metric `realestate_detail_pages_skipped_total`.
 - `nhatot`, `nhatot_hn` (same listing ids as nhatot) and `muaban` feeds. nhatot's public gateway returns ward and coordinates for every listing.
 - `batdongsan` feed (batdongsan.com.vn, **disabled**: Cloudflare challenges this client) with district, coordinates and legal status from the detail page; `regex:` selectors for values inside script text.

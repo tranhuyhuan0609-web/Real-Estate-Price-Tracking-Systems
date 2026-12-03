@@ -1,0 +1,21 @@
+apiVersion: 1
+datasources:
+  - name: Listings
+    uid: pg
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: grafana_ro # read-only role created by the grafana-db-setup service
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      password: ${GRAFANA_DB_PASSWORD}
+  - name: Prometheus
+    uid: prom
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true

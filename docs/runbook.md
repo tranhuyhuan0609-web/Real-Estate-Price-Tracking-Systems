@@ -140,6 +140,10 @@ Bots can message a **chat id**, and only after you message them first.
 Firing alerts repeat every 4 hours; resolved ones are announced. Silence an alert during maintenance
 in the Alertmanager UI.
 
+### Dashboard
+
+`docker compose --profile monitoring up -d` also starts Grafana at http://localhost:17106 (user `admin`, password `GRAFANA_ADMIN_PASSWORD`). The datasources and the **Real estate overview** dashboard (`docker/grafana/dashboards/overview.json`) are provisioned from files, so edits made in the UI are not kept: change the JSON and restart Grafana. Listings are read through the role `grafana_ro`, which the one-shot `grafana-db-setup` service creates on every start (password `GRAFANA_DB_PASSWORD`); it can read every table except `advertisers`. Set both passwords in `.env` before exposing the port beyond localhost.
+
 ## 7. When a site changes its layout
 
 The golden tests run the production YAML against captured pages

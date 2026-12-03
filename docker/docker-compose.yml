@@ -303,7 +303,49 @@ services:
       - ./monitoring:/etc/alertmanager:ro
       - alertmanager_data:/alertmanager
 
+  grafana-db-setup:
+    # One-shot: the read-only database role the dashboard reads with (no access to advertisers).
+    image: postgis/postgis:16-3.4-alpine
+    profiles: ["monitoring"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/grafana-db-setup.sh"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-huyhuan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-Property_data}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-change_me}
+    volumes:
+      - ./grafana/grafana-db-setup.sh:/grafana-db-setup.sh:ro
+
+  grafana:
+    # Dashboards over Postgres and Prometheus; provisioned, so nothing to click.
+    # http://localhost:17106 (user admin, password GRAFANA_ADMIN_PASSWORD)
+    image: grafana/grafana:11.1.0
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_started
+      grafana-db-setup:
+        condition: service_completed_successfully
+    ports:
+      - 127.0.0.1:${GRAFANA_HOST_PORT:-17106}:3000
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change_me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      POSTGRES_DB: ${POSTGRES_DB:-Property_data}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-change_me}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+
 volumes:
+  grafana_data:
   alertmanager_data:
   prometheus_data:
   kafka_data:
