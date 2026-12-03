@@ -25,8 +25,8 @@ RESET_TABLES = (
 )
 
 
-async def run_crawl(site_id: str, mode: str) -> None:
-    async with AppContainer() as c:
+async def run_crawl(site_id: str, mode: str, refetch_details: bool = False) -> None:
+    async with AppContainer(refetch_details=refetch_details) as c:
         await c.open_pg()
         await c.start_publisher()
         run_mode = RunMode(mode)
@@ -140,6 +140,11 @@ def build_parser() -> argparse.ArgumentParser:
     crawl_p = sub.add_parser("crawl", help="Trigger a site crawl manually")
     crawl_p.add_argument("--site", required=True, help="Site ID to crawl")
     crawl_p.add_argument("--mode", default="incremental", choices=[m.value for m in RunMode])
+    crawl_p.add_argument(
+        "--refetch-details",
+        action="store_true",
+        help="Fetch every detail page, ignoring detail_page.skip_known (backfill a new field)",
+    )
 
     sync_p = sub.add_parser("sync-configs", help="Upsert configs/sites/*.yaml into crawler_configs")
     sync_p.add_argument("--dir", type=Path, default=DEFAULT_SITES_DIR, help="Site config directory")
@@ -165,7 +170,7 @@ def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
     configure_runtime()
     if args.command == "crawl":
-        asyncio.run(run_crawl(args.site, args.mode))
+        asyncio.run(run_crawl(args.site, args.mode, args.refetch_details))
     elif args.command == "sync-configs":
         asyncio.run(run_sync_configs(args.dir, args.dry_run))
     elif args.command == "replay-dlq":
