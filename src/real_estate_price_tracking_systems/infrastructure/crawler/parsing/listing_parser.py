@@ -53,6 +53,9 @@ from real_estate_price_tracking_systems.infrastructure.crawler.parsing.price imp
 
 RawItem = dict[str, Any]
 
+# No plot in Vietnam is worth more than this per m2; a higher figure is a typo at the source.
+MAX_PRICE_PER_M2_VND = 2_000_000_000
+
 
 def infer_property_type(text: str) -> PropertyType:
     """Infer property type from listing title, breadcrumbs or URL slug if not explicitly mapped."""
@@ -277,6 +280,10 @@ class ListingParser:
             per_m2 = float(round(per_m2))
         elif price_vnd and area_m2 and area_m2 > 0:
             per_m2 = float(round(price_vnd / area_m2, 0))
+        if per_m2 is not None and per_m2 > MAX_PRICE_PER_M2_VND:
+            # A typo at the source (an extra "000"): 4,600 billion for 80 m2. No price is better than
+            # a wrong one, because it would skew every average and alert on a phantom price drop.
+            return None, None
         return price_vnd, per_m2
 
     def _dimensions(
