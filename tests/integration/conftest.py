@@ -83,7 +83,9 @@ async def pg_pool(postgres_dsn: str) -> AsyncIterator[AsyncConnectionPool]:
     await pool.open(wait=True)
     try:
         async with pool.connection() as conn:
-            await conn.execute("TRUNCATE crawl_runs, crawler_configs CASCADE")
+            await conn.execute(
+                "TRUNCATE crawl_runs, crawler_configs, listings, advertisers CASCADE"
+            )
         yield pool
     finally:
         await pool.close()
