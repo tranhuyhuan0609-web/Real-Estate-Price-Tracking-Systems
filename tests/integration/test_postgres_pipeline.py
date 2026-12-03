@@ -574,3 +574,89 @@ async def test_a_crashed_leader_is_replaced_and_steps_down(postgres_dsn: str) ->
     finally:
         await leader.close()
         await standby.close()
+
+
+# --- lifecycle steps (used by verified expiry) -----------------------------------------------
+
+
+def lifecycle_repo(pool: AsyncConnectionPool) -> Any:
+    from real_estate_price_tracking_systems.infrastructure.persistence.postgres.lifecycle_repo import (
+        PgLifecycleRepository,
+    )
+
+    return PgLifecycleRepository(pool)
+
+
+async def test_missing_candidates_are_the_feeds_active_listings_at_the_threshold(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    await repo.ingest_batch_transactional(
+        [
+            obs(item(1), T0, feed="meeyland"),
+            obs(item(2), T0, feed="meeyland"),
+            obs(item(3), T0, feed="meeyland_rent"),  # another feed's listing
+        ]
+    )
+    steps = lifecycle_repo(pg_pool)
+    for _ in range(3):
+        await steps.increment_missing("meeyland", SWEEP_STARTED)
+    async with pg_pool.connection() as conn:
+        await conn.execute("UPDATE listings SET missing_count = 5 WHERE listing_key = 'meeyland_2'")
+
+    found = await steps.get_expiry_candidates("meeyland", max_missing_count=3, limit=10)
+
+    assert [c.listing_key for c in found] == ["meeyland_2", "meeyland_1"]  # most missing first
+    assert found[0].url == "https://meeyland.com/2"
+    assert len(await steps.get_expiry_candidates("meeyland", 3, limit=1)) == 1  # bounded
+    assert await steps.get_expiry_candidates("meeyland", 6, limit=10) == []
+
+
+async def test_expiring_and_resetting_only_touch_the_given_listings(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    await repo.ingest_batch_transactional([obs(item(n), T0, feed="meeyland") for n in (1, 2, 3)])
+    steps = lifecycle_repo(pg_pool)
+    for _ in range(3):
+        await steps.increment_missing("meeyland", SWEEP_STARTED)
+
+    assert await steps.mark_expired(["meeyland_1"]) == 1
+    assert await steps.mark_expired(["meeyland_1"]) == 0  # already expired: not counted twice
+    assert await steps.reset_missing(["meeyland_2"]) == 1
+    assert await steps.mark_expired([]) == 0 and await steps.reset_missing([]) == 0
+
+    assert await missing(pg_pool) == {
+        "meeyland_1": (3, "expired"),
+        "meeyland_2": (0, "active"),  # verified alive: the count starts over
+        "meeyland_3": (3, "active"),  # left alone: no verdict yet
+    }
+    (ended,) = await fetch(
+        pg_pool, "SELECT ended_at FROM listings WHERE listing_key = 'meeyland_1'"
+    )
+    assert ended["ended_at"] is not None
+
+
+async def test_recent_full_sweeps_are_the_completed_ones_before_a_date(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    async with pg_pool.connection() as conn:
+        for n, (mode, status, items) in enumerate(
+            [
+                ("full_sweep", "completed", 900),
+                ("full_sweep", "completed", 1000),
+                ("full_sweep", "failed", 5),
+                ("incremental", "completed", 200),
+                ("full_sweep", "completed", 1100),
+                ("full_sweep", "completed", 50),
+            ]
+        ):
+            await conn.execute(
+                "INSERT INTO crawl_runs (crawl_run_id, site_id, run_mode, status, items_scraped, started_at) "
+                "VALUES (%s, 'meeyland', %s, %s, %s, %s)",
+                (f"r{n}", mode, status, items, T0 + n * DAY),
+            )
+
+    recent = await lifecycle_repo(pg_pool).get_recent_full_sweep_items(
+        "meeyland", before=T0 + 5 * DAY, limit=3
+    )
+
+    assert recent == [1100, 1000, 900]  # newest first; failed and incremental runs excluded
