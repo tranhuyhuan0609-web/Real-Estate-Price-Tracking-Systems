@@ -138,15 +138,36 @@ def infer_city(url: str, district_name: str | None) -> str | None:
     return None
 
 
+_RENT_WORDS = re.compile(r"\b(cho thuê|cho thue|thuê|thue)\b")
+_SALE_WORDS = re.compile(
+    r"\bbán\b|\b(chuyển nhượng|chuyen nhuong|sang nhượng|sang nhuong)\b"
+    # Unaccented "ban" alone also means "balcony" and "committee", so it only counts in the
+    # phrases and slugs that really offer something for sale.
+    r"|\bban (nha|dat|can|gap|nhanh|chung|biet|toa|lo|shophouse|ccmn)\b|/ban-"
+)
+
+# Phrases about an existing or guaranteed tenancy of a property that is being SOLD
+# ("Bán building, đang cho thuê 170tr/th"); they say nothing about the listing being a rental.
+_TENANCY_PHRASES = re.compile(
+    r"(đang cho thuê|dang cho thue|vừa ở vừa cho thuê|vua o vua cho thue|"
+    r"cam kết thuê lại|cam ket thue lai|thuê lại|thue lai|đang thuê|dang thue)"
+)
+# A price quoted per month or per year is a rent, whatever the section of the site says.
+_RECURRING_PRICE = re.compile(r"(/\s*(tháng|thang|th|năm|nam)\b|\b(mỗi|moi)\s*(tháng|thang)\b)")
+
+
 def infer_category(text: str) -> Category:
-    """Infer transaction category (sale/rent/project) from title or URL slug if not mapped."""
+    """Infer the transaction (sale/rent/project) from the title or URL slug.
+
+    A URL slug of a rental section wins. Otherwise a title that offers the property for sale is a
+    sale even if it mentions a tenancy ("bán ... đang cho thuê"); only a title that offers it for
+    rent and not for sale is a rental.
+    """
     t = text.lower()
-    if (
-        re.search(r"\b(cho thuê|cho thue|thuê|thue)\b", t)
-        or "/cho-thue-" in t
-        or "/thue-" in t
-        or "-cho-thue-" in t
-    ):
+    if "/cho-thue-" in t or "/thue-" in t or "-cho-thue-" in t:
+        return Category.RENT
+    core = _TENANCY_PHRASES.sub(" ", t)
+    if _RENT_WORDS.search(core) and not _SALE_WORDS.search(core):
         return Category.RENT
     if re.search(r"\b(dự án|du an)\b", t) or "/du-an-" in t or "-du-an-" in t:
         return Category.PROJECT
@@ -385,6 +406,11 @@ class ListingParser:
                 category = None
         if category is None:
             category = infer_category(hint)
+        # A price quoted per month is a rental, whatever the section of the site says.
+        if category == Category.SALE and _RECURRING_PRICE.search(
+            str(self._extract_val(raw_item, "price_vnd") or "").lower()
+        ):
+            category = Category.RENT
         # A title that says "cho thuê" (and not "bán") is a rental whatever the source category says.
         title_lower = title.lower()
         if (
