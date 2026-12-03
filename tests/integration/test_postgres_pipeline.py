@@ -362,3 +362,215 @@ async def test_single_ingest_counts_on_its_crawl_run(
         1,
         1,
     )
+
+
+# --- lifecycle (per feed) --------------------------------------------------------------------
+
+SWEEP_STARTED = T0 + DAY
+
+
+async def make_run(pool: AsyncConnectionPool, run_id: str, site: str, started: datetime) -> None:
+    async with pool.connection() as conn:
+        await conn.execute(
+            "INSERT INTO crawl_runs (crawl_run_id, site_id, run_mode, status, started_at) "
+            "VALUES (%s, %s, 'full_sweep', 'completed', %s)",
+            (run_id, site, started),
+        )
+
+
+async def lifecycle(
+    pool: AsyncConnectionPool, site: str = "meeyland", n: int = 0
+) -> dict[str, int]:
+    from real_estate_price_tracking_systems.infrastructure.persistence.postgres.lifecycle_repo import (
+        PgLifecycleRepository,
+    )
+
+    run_id = f"sweep_{site}_{n}"
+    await make_run(pool, run_id, site, SWEEP_STARTED + n * DAY)
+    return await PgLifecycleRepository(pool).apply_lifecycle_transaction(
+        site, SWEEP_STARTED + n * DAY, run_id, max_missing_count=3
+    )
+
+
+async def missing(pool: AsyncConnectionPool) -> dict[str, tuple[int, str]]:
+    rows = await fetch(pool, "SELECT listing_key, missing_count, status FROM listings")
+    return {r["listing_key"]: (r["missing_count"], r["status"]) for r in rows}
+
+
+async def test_lifecycle_counts_and_expires_only_the_feeds_own_missing_listings(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    await repo.ingest_batch_transactional(
+        [
+            obs(item(1), T0, feed="meeyland"),  # re-seen after the sweep started
+            obs(item(2), T0, feed="meeyland"),  # vanished from the feed
+            obs(item(3), T0, feed="meeyland_rent"),  # belongs to a sibling feed
+        ]
+    )
+    await repo.ingest_batch_transactional(
+        [obs(item(1), SWEEP_STARTED + timedelta(hours=1), feed="meeyland")]
+    )
+
+    stats = await lifecycle(pg_pool)
+
+    assert stats == {"incremented": 1, "expired": 0}
+    assert await missing(pg_pool) == {
+        "meeyland_1": (0, "active"),
+        "meeyland_2": (1, "active"),
+        "meeyland_3": (0, "active"),  # another feed's sweep says nothing about it
+    }
+    (run,) = await fetch(pg_pool, "SELECT lifecycle_applied_at FROM crawl_runs")
+    assert run["lifecycle_applied_at"] is not None
+
+
+async def test_a_listing_expires_after_consecutive_missed_sweeps_and_a_sighting_resets_it(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    await repo.ingest_batch_transactional(
+        [obs(item(1), T0, feed="meeyland"), obs(item(2), T0, feed="meeyland")]
+    )
+
+    for sweep in range(2):
+        await lifecycle(pg_pool, n=sweep)
+    assert await missing(pg_pool) == {"meeyland_1": (2, "active"), "meeyland_2": (2, "active")}
+
+    # listing 1 flickers back before the third sweep: its count resets
+    await repo.ingest_batch_transactional(
+        [obs(item(1), SWEEP_STARTED + 2 * DAY + timedelta(hours=1), feed="meeyland")]
+    )
+    stats = await lifecycle(pg_pool, n=2)
+
+    assert stats["expired"] == 1
+    state = await missing(pg_pool)
+    assert state["meeyland_2"] == (3, "expired") and state["meeyland_1"][1] == "active"
+    (ended,) = await fetch(
+        pg_pool, "SELECT ended_at FROM listings WHERE listing_key = 'meeyland_2'"
+    )
+    assert ended["ended_at"] is not None
+
+
+async def test_a_listing_seen_by_a_sibling_feed_is_not_missing(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    """One ad in two feeds is one listing: either feed seeing it keeps it alive."""
+    await repo.ingest_batch_transactional([obs(item(1), T0, feed="meeyland")])
+    await repo.ingest_batch_transactional(
+        [obs(item(1), SWEEP_STARTED + timedelta(hours=1), feed="meeyland_rent")]
+    )
+
+    assert (await lifecycle(pg_pool))["incremented"] == 0
+
+
+async def test_the_gold_views_refresh_and_partitions_are_created(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    from real_estate_price_tracking_systems.infrastructure.persistence.postgres.lifecycle_repo import (
+        PgLifecycleRepository,
+    )
+
+    await repo.ingest_batch_transactional([obs(item(1), T0)])
+    lifecycle_repo = PgLifecycleRepository(pg_pool)
+
+    await lifecycle_repo.refresh_gold_views()
+    await lifecycle_repo.refresh_gold_views()  # repeatable, and the pooled connection stays usable
+    # Events older than the first partition sit in DEFAULT; their month gets a partition now.
+    await lifecycle_repo.ensure_history_partitions(months_ahead=2)
+    assert await lifecycle_repo.ensure_history_partitions(months_ahead=2) == 0  # idempotent
+    assert await lifecycle_repo.ensure_history_partitions(months_ahead=4) == 2  # two new months
+
+
+async def test_run_progress_and_details(
+    pg_pool: AsyncConnectionPool, repo: PgListingRepository
+) -> None:
+    from real_estate_price_tracking_systems.infrastructure.persistence.postgres.lifecycle_repo import (
+        PgLifecycleRepository,
+    )
+
+    await make_run(pg_pool, "r9", "meeyland", T0)
+    async with pg_pool.connection() as conn:
+        await conn.execute("UPDATE crawl_runs SET items_scraped = 10, items_processed = 4")
+    lifecycle_repo = PgLifecycleRepository(pg_pool)
+
+    assert await lifecycle_repo.get_run_progress("r9") == (10, 4)
+    assert await lifecycle_repo.get_run_progress("nope") is None
+    details = await lifecycle_repo.get_run_details("r9")
+    assert details is not None and (details["site_id"], details["run_mode"]) == (
+        "meeyland",
+        "full_sweep",
+    )
+
+
+async def test_schedule_states_cover_every_feed_even_one_that_never_ran(
+    repo: PgListingRepository, pg_pool: AsyncConnectionPool
+) -> None:
+    from real_estate_price_tracking_systems.infrastructure.persistence.postgres.crawl_run_repo import (
+        PostgresCrawlRunRepository,
+    )
+
+    await make_run(pg_pool, "r1", "meeyland", T0)
+    async with pg_pool.connection() as conn:
+        await conn.execute(
+            "INSERT INTO crawl_runs (crawl_run_id, site_id, run_mode, status, started_at) "
+            "VALUES ('r2', 'mogi', 'incremental', 'running', %s)",
+            (T0 + DAY,),
+        )
+        await conn.execute(
+            "UPDATE crawler_configs SET last_run_at = %s WHERE site_id = 'meeyland'", (T0,)
+        )
+
+    states = await PostgresCrawlRunRepository(pg_pool).get_schedule_states()
+
+    assert set(states) == {"meeyland", "mogi", "meeyland_rent"}
+    assert (states["meeyland"].last_run_at, states["meeyland"].last_full_sweep_at) == (T0, T0)
+    assert states["meeyland"].running is False
+    assert states["mogi"].running is True and states["mogi"].last_full_sweep_at is None
+    assert states["meeyland_rent"].last_run_at is None
+
+
+# --- leader election -------------------------------------------------------------------------
+
+
+async def test_one_scheduler_leads_and_a_standby_takes_over_when_it_closes(
+    postgres_dsn: str,
+) -> None:
+    from real_estate_price_tracking_systems.infrastructure.persistence.postgres.leader_lock import (
+        PgAdvisoryLeaderLock,
+    )
+
+    first, second = PgAdvisoryLeaderLock(postgres_dsn), PgAdvisoryLeaderLock(postgres_dsn)
+    try:
+        assert await first.ensure() is True
+        assert await second.ensure() is False
+        assert await first.ensure() is True and await second.ensure() is False  # stable
+
+        await first.close()
+        assert first.is_leader is False
+        assert await second.ensure() is True
+    finally:
+        await first.close()
+        await second.close()
+
+
+async def test_a_crashed_leader_is_replaced_and_steps_down(postgres_dsn: str) -> None:
+    """Killing the leader's session releases the lock; the old leader notices and demotes itself."""
+    from real_estate_price_tracking_systems.infrastructure.persistence.postgres.leader_lock import (
+        SCHEDULER_LOCK_KEY,
+        PgAdvisoryLeaderLock,
+    )
+
+    leader, standby = PgAdvisoryLeaderLock(postgres_dsn), PgAdvisoryLeaderLock(postgres_dsn)
+    try:
+        assert await leader.ensure() is True and await standby.ensure() is False
+
+        async with await psycopg.AsyncConnection.connect(postgres_dsn, autocommit=True) as admin:
+            await admin.execute(
+                "SELECT pg_terminate_backend(pid) FROM pg_locks "
+                "WHERE locktype = 'advisory' AND granted AND objid = %s AND pid <> pg_backend_pid()",
+                (SCHEDULER_LOCK_KEY & 0xFFFFFFFF,),
+            )
+
+        assert await standby.ensure() is True  # took over
+        assert await leader.ensure() is False  # lost its connection, so it must not keep crawling
+    finally:
+        await leader.close()
+        await standby.close()
