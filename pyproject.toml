@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
+    "aiokafka>=0.15.0",
     "alembic>=1.13",         # schema migrations (migrations/)
     "httpx>=0.28.1",
     "parsel>=1.9",           # CSS/XPath selectors of HTML sites
@@ -64,6 +65,11 @@ mypy_path = "src"
 packages = ["real_estate_price_tracking_systems"]
 strict = true
 warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+# aiokafka ships no type information.
+module = ["aiokafka", "aiokafka.*"]
+ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["src/real_estate_price_tracking_systems"]
