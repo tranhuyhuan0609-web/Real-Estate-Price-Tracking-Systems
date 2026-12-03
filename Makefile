@@ -3,7 +3,7 @@ RUN := uv run --frozen
 COMPOSE := docker compose --env-file .env -f docker/docker-compose.yml
 SRC := src tests migrations scripts
 
-.PHONY: help install lock lint format typecheck test cov check clean up down ps logs migrate schema test-integration
+.PHONY: telegram-chat-id telegram-test up-monitoring help install lock lint format typecheck test cov check clean up down ps logs migrate schema test-integration
 
 help:
 	@echo "install    Create .venv from uv.lock"
@@ -72,3 +72,12 @@ migrate:
 
 schema:
 	$(RUN) python scripts/generate_init_sql.py
+
+telegram-chat-id:
+	$(RUN) realestate telegram-chat-id
+
+telegram-test:
+	$(RUN) realestate telegram-test
+
+up-monitoring: .env
+	$(COMPOSE) --profile monitoring up -d --build --remove-orphans

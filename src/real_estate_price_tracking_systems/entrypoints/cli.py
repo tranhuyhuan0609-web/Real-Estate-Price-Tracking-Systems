@@ -94,6 +94,44 @@ async def run_reset(confirm: bool) -> None:
         logger.info("Reset complete.")
 
 
+async def run_telegram_chat_id() -> int:
+    from real_estate_price_tracking_systems.infrastructure.config import load_settings
+    from real_estate_price_tracking_systems.infrastructure.notifications.telegram import (
+        TelegramClient,
+    )
+
+    client = TelegramClient(load_settings().TELEGRAM_BOT_TOKEN.get_secret_value())
+    chats = await client.recent_chats()
+    if not chats:
+        print(
+            "No chats yet. Open your bot in Telegram, press Start / send any message, then rerun."
+        )
+        return 1
+    print(
+        "Chats that messaged the bot (newest first). Put the right id in .env as TELEGRAM_CHAT_ID:"
+    )
+    for chat in chats:
+        print(f"  {chat['id']:>15}  {chat['type']:<10} {chat['name']}")
+    return 0
+
+
+async def run_telegram_test(message: str) -> int:
+    from real_estate_price_tracking_systems.infrastructure.config import load_settings
+    from real_estate_price_tracking_systems.infrastructure.notifications.telegram import (
+        TelegramClient,
+    )
+
+    settings = load_settings()
+    if not settings.TELEGRAM_CHAT_ID:
+        print("TELEGRAM_CHAT_ID is empty; run `realestate telegram-chat-id` first.")
+        return 1
+    await TelegramClient(settings.TELEGRAM_BOT_TOKEN.get_secret_value()).send_message(
+        settings.TELEGRAM_CHAT_ID, message
+    )
+    print("Sent. Check Telegram.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="realestate", description="Real Estate Tracker CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -114,6 +152,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     reset_p = sub.add_parser("reset", help="Reset all ingested listings and price histories")
     reset_p.add_argument("--confirm", action="store_true", help="Confirm database reset")
+    sub.add_parser(
+        "telegram-chat-id", help="List chats that messaged the alert bot (to find TELEGRAM_CHAT_ID)"
+    )
+    tg_p = sub.add_parser("telegram-test", help="Send a test message to TELEGRAM_CHAT_ID")
+    tg_p.add_argument("--message", default="Real Estate Tracker: Telegram alerts are configured.")
     return parser
 
 
@@ -128,6 +171,20 @@ def main(argv: list[str] | None = None) -> None:
         asyncio.run(run_replay_dlq(args.source, args.site_id, args.limit, args.delete))
     elif args.command == "reset":
         asyncio.run(run_reset(args.confirm))
+    elif args.command in ("telegram-chat-id", "telegram-test"):
+        from real_estate_price_tracking_systems.infrastructure.notifications.telegram import (
+            TelegramError,
+        )
+
+        try:
+            if args.command == "telegram-chat-id":
+                code = asyncio.run(run_telegram_chat_id())
+            else:
+                code = asyncio.run(run_telegram_test(args.message))
+        except TelegramError as exc:
+            print(f"Telegram: {exc}")
+            code = 1
+        raise SystemExit(code)
 
 
 if __name__ == "__main__":
