@@ -68,7 +68,7 @@ photos), `advertisers`, and `listing_feeds` (which feeds have seen a listing).
   automatically; the fingerprint exists for duplicate analysis.
 
 **Gold (PostgreSQL).** `listing_price_history` is append-only and partitioned by month on
-`recorded_at`; `mv_ward_avg_price_per_m2` and `mv_steep_price_drops_7d` are materialized views with
+`recorded_at`; `unique_listings` keeps one active listing per property fingerprint (the same ad cross-posted or re-posted; it finds identical title, area and location, so it under-merges), and `mv_ward_avg_price_per_m2` is computed over it. `mv_ward_avg_price_per_m2` and `mv_steep_price_drops_7d` are materialized views with
 unique indexes so they refresh concurrently (ADR 0001).
 
 ## Processes

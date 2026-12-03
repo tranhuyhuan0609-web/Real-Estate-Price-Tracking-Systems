@@ -6,6 +6,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `unique_listings` view (one row per property fingerprint, with `duplicate_count` and `portals`); `mv_ward_avg_price_per_m2` is now computed over it, so a property cross-posted on several portals counts once (migration 003). The dashboard shows unique properties and uses them for the district medians.
 - `crawl --refetch-details`: fetch every detail page once, ignoring `skip_known`, to backfill a field a mapping has just gained.
 - `join:<selector>` selector (text of several elements joined with ", "); mogi and homedy now read the full address from the detail page, so their listings get a ward (was 0% and 1%).
 - Telegram digest of new price drops (`PRICE_DROP_ALERT_MIN_PERCENT`, default 10, every `PRICE_DROP_ALERT_INTERVAL_SEC`, default 600): each drop once, nothing on the first run, a failed send is retried. New table `notification_state` (migration 002).
