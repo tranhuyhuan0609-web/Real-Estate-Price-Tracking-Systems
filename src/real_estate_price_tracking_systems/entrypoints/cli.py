@@ -60,6 +60,7 @@ async def run_replay_dlq(source: str, site_id: str | None, limit: int, delete: b
         if source == "kafka":
             count = await replay_from_kafka(
                 bootstrap_servers=settings.KAFKA_BOOTSTRAP_SERVERS,
+                security=settings.kafka_client_kwargs(),
                 dlq_topic=settings.KAFKA_DLQ_TOPIC,
                 target_topic=settings.KAFKA_RAW_TOPIC,
                 publisher=publisher,

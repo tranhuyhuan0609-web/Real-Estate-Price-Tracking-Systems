@@ -128,7 +128,9 @@ class AppContainer:
 
     @cached_property
     def publisher(self) -> AioKafkaEventPublisher:
-        return AioKafkaEventPublisher(self.settings.KAFKA_BOOTSTRAP_SERVERS)
+        return AioKafkaEventPublisher(
+            self.settings.KAFKA_BOOTSTRAP_SERVERS, security=self.settings.kafka_client_kwargs()
+        )
 
     @cached_property
     def leader_lock(self) -> PgAdvisoryLeaderLock:
@@ -143,7 +145,7 @@ class AppContainer:
         """A new, not yet started consumer: manual commits, JSON values."""
         return AIOKafkaConsumer(
             topic,
-            bootstrap_servers=self.settings.KAFKA_BOOTSTRAP_SERVERS,
+            **self.settings.kafka_client_kwargs(),
             group_id=group_id,
             enable_auto_commit=False,
             auto_offset_reset="earliest",
