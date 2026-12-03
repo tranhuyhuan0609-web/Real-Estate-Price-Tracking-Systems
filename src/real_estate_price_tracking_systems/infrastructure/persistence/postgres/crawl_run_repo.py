@@ -7,6 +7,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from real_estate_price_tracking_systems.application.ports import CrawlRunRepository
 from real_estate_price_tracking_systems.domain.entities import CrawlRunStatus, RunMode
+from real_estate_price_tracking_systems.domain.services import SiteRunState
 
 _CREATE = """
     INSERT INTO crawl_runs (crawl_run_id, site_id, run_mode, status, started_at)
@@ -32,6 +33,18 @@ _FAIL_INTERRUPTED = """
     UPDATE crawl_runs
     SET status = 'failed', finished_at = NOW(), error_message = %s
     WHERE status = 'running' AND started_at < NOW() - make_interval(mins => %s)
+"""
+
+
+_SCHEDULE_STATES = """
+    SELECT
+        c.site_id,
+        c.last_run_at,
+        (SELECT MAX(r.started_at) FROM crawl_runs r
+          WHERE r.site_id = c.site_id AND r.run_mode = 'full_sweep') AS last_full_sweep_at,
+        EXISTS (SELECT 1 FROM crawl_runs r
+                 WHERE r.site_id = c.site_id AND r.status = 'running') AS running
+    FROM crawler_configs c
 """
 
 
@@ -84,3 +97,16 @@ class PostgresCrawlRunRepository(CrawlRunRepository):
         async with self._pool.connection() as conn, conn.cursor() as cur:
             await cur.execute(_FAIL_INTERRUPTED, (message, max_age_minutes))
             return cur.rowcount
+
+    async def get_schedule_states(self) -> dict[str, SiteRunState]:
+        async with self._pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
+            await cur.execute(_SCHEDULE_STATES)
+            rows = await cur.fetchall()
+        return {
+            row["site_id"]: SiteRunState(
+                last_run_at=row["last_run_at"],
+                last_full_sweep_at=row["last_full_sweep_at"],
+                running=bool(row["running"]),
+            )
+            for row in rows
+        }

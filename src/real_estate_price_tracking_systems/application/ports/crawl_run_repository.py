@@ -1,6 +1,7 @@
 from typing import Any, Protocol
 
 from real_estate_price_tracking_systems.domain.entities import CrawlRunStatus, RunMode
+from real_estate_price_tracking_systems.domain.services import SiteRunState
 
 
 class CrawlRunRepository(Protocol):
@@ -29,4 +30,8 @@ class CrawlRunRepository(Protocol):
 
     async def fail_interrupted_runs(self, max_age_minutes: int = 60) -> int:
         """On scheduler start: fail every feed's old ``running`` runs; returns how many."""
+        ...
+
+    async def get_schedule_states(self) -> dict[str, SiteRunState]:
+        """Per configured feed: last run, latest full-sweep start and whether one is running."""
         ...

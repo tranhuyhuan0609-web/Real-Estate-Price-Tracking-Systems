@@ -13,6 +13,7 @@ from real_estate_price_tracking_systems.domain.entities import (
     RunMode,
 )
 from real_estate_price_tracking_systems.domain.exceptions import ConfigNotFoundError
+from real_estate_price_tracking_systems.domain.services import SiteRunState
 
 
 def make_item(n: int = 1, source: str = "meeyland") -> ParsedListingItem:
@@ -62,6 +63,7 @@ class FakeRunRepo:
     def __init__(self) -> None:
         self.runs: dict[str, dict[str, Any]] = {}
         self.stale_aborted = 0
+        self.states: dict[str, SiteRunState] = {}
 
     async def create_run(
         self, crawl_run_id: str, site_id: str, run_mode: RunMode = RunMode.INCREMENTAL
@@ -98,6 +100,9 @@ class FakeRunRepo:
 
     async def fail_interrupted_runs(self, max_age_minutes: int = 60) -> int:
         return 0
+
+    async def get_schedule_states(self) -> dict[str, SiteRunState]:
+        return dict(self.states)
 
     @property
     def only(self) -> dict[str, Any]:
