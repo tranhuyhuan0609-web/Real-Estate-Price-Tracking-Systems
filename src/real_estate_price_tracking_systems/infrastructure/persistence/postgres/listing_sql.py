@@ -121,6 +121,16 @@ INSERT_PRICE_HISTORY = """
     )
 """
 
+# Which feeds have seen a listing: lifecycle runs per feed while several feeds of one portal
+# share a listing.
+UPSERT_FEED = """
+    INSERT INTO listing_feeds (listing_key, site_id, first_seen_at, last_seen_at)
+    VALUES (%(key)s, %(feed)s, COALESCE(%(t)s, NOW()), COALESCE(%(t)s, NOW()))
+    ON CONFLICT (listing_key, site_id) DO UPDATE SET
+        first_seen_at = LEAST(listing_feeds.first_seen_at, EXCLUDED.first_seen_at),
+        last_seen_at = GREATEST(listing_feeds.last_seen_at, EXCLUDED.last_seen_at)
+"""
+
 ADD_RUN_METRICS = """
     UPDATE crawl_runs SET
         items_processed = items_processed + %(items)s,

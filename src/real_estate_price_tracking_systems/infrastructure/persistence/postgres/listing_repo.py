@@ -215,6 +215,7 @@ class PgListingRepository(ListingRepository):
                 q.WIDEN_STALE_LISTING,
                 {"key": item.listing_key, "t": t, "published_at": item.published_at},
             )
+            await self._record_feed(cur, obs)
             return False, False
 
         if adv is not None:
@@ -230,7 +231,16 @@ class PgListingRepository(ListingRepository):
                 q.INSERT_PRICE_HISTORY,
                 {**plan.history, "key": item.listing_key, "run": obs.crawl_run_id, "t": t},
             )
+        await self._record_feed(cur, obs)
         return plan.is_new, plan.price_changed
+
+    @staticmethod
+    async def _record_feed(cur: AsyncCursor[Any], obs: ListingObservation) -> None:
+        """Mark the feed that saw the listing (default: the portal the item came from)."""
+        await cur.execute(
+            q.UPSERT_FEED,
+            {"key": obs.item.listing_key, "feed": obs.feed or obs.item.source, "t": obs.event_time},
+        )
 
     async def batch_update_crawl_run_metrics(
         self,
