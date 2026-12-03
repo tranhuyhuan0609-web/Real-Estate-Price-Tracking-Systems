@@ -167,6 +167,11 @@ services:
 
   scheduler:
     <<: *app
+    environment:
+      <<: *app-env
+      BACKUP_DIR: /backups # the scheduler exports the age of the newest dump (read-only)
+    volumes:
+      - ${BACKUP_HOST_DIR:-../backups}:/backups:ro
     command: ["python", "-m", "real_estate_price_tracking_systems.entrypoints.scheduler"]
     healthcheck:
       # Healthy while the main loop keeps beating; a hung process is restarted.
@@ -230,6 +235,43 @@ services:
         condition: service_completed_successfully
       mongo:
         condition: service_healthy
+
+  # ------------------------------------------------------------------ backups
+  # Daily dumps to ./backups on the host (kept BACKUP_KEEP_DAYS days). Run one now:
+  #   docker compose --env-file .env -f docker/docker-compose.yml run --rm pg-backup once
+  pg-backup:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh", "postgres"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-huyhuan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-Property_data}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_HOST_DIR:-../backups}:/backups
+
+  mongo-backup:
+    image: mongo:7.0
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh", "mongo"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_USER: ${MONGO_USER:-huyhuan}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}
+      MONGO_DB: ${MONGO_DB:-Property_data}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_HOST_DIR:-../backups}:/backups
 
   # ------------------------------------------------------------------ monitoring (opt-in)
   # docker compose --profile monitoring ... up -d   ->   http://localhost:17104 (Prometheus)

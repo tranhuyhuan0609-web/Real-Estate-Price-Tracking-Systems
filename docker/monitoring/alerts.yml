@@ -63,3 +63,10 @@ groups:
         annotations:
           summary: "{{ $value | humanize }} tin {{ $labels.site }} bị expire trong 1 giờ (sweep bị cắt ngắn?)"
           action: "So sánh items_scraped của sweep gần nhất với các lần trước"
+
+      - alert: BackupStale
+        expr: time() - realestate_backup_last_success_timestamp_seconds > 2 * 86400
+        labels: {severity: warning}
+        annotations:
+          summary: "Backup {{ $labels.store }} không thành công quá 2 ngày"
+          action: "make logs S=pg-backup (hoặc mongo-backup); chạy tay: docker compose run --rm pg-backup once"

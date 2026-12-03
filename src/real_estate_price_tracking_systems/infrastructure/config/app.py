@@ -13,6 +13,8 @@ class AppSettings(BaseSubSettings):
     METRICS_PORT: int = Field(default=0, ge=0, le=65535)
     # Directory of the liveness heartbeat files read by the healthcheck entrypoint.
     HEARTBEAT_DIR: str = "/tmp"
+    # Where the backup services write dumps; the scheduler exports their age. "" = off.
+    BACKUP_DIR: str = ""
 
     # Telegram alerts. Empty means alerts are not delivered. The token is a secret: it grants
     # full control of the bot.
