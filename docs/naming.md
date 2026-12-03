@@ -14,7 +14,7 @@ the files listed.
 | Kafka topics | `Property_data.raw_events`, `Property_data.dlq_events` | `.env`, `kafka-setup` job |
 | Consumer groups | `bds_bronze_mongo_groups`, `bds_silver_gold_pg_groups`, `bds_dlq_writer_groups` | `.env` (bronze and silver/gold must differ) |
 | Metric prefix | `realestate_` | metrics module, alert rules |
-| Host ports | `17100` Kafka, `17101` Kafka UI, `17102` MongoDB, `17103` PostgreSQL, `17104` Prometheus, `17105` Alertmanager | `.env` (`*_HOST_PORT`), compose, README |
+| Host ports | `17100` Kafka, `17101` Kafka UI, `17102` MongoDB, `17103` PostgreSQL, `17104` Prometheus, `17105` Alertmanager, `17106` Grafana | `.env` (`*_HOST_PORT`), compose, README |
 
 Ports 16100-16105 belong to the previous version of this project, so both stacks can run side
 by side on one machine. Passwords are never written here or in `.env.example`: only in `.env`.
