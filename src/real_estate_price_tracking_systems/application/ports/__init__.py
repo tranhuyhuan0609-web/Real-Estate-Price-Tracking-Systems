@@ -4,6 +4,7 @@ from real_estate_price_tracking_systems.application.ports.config_repository impo
 from real_estate_price_tracking_systems.application.ports.crawl_run_repository import (
     CrawlRunRepository,
 )
+from real_estate_price_tracking_systems.application.ports.event_publisher import EventPublisher
 from real_estate_price_tracking_systems.application.ports.lifecycle_repository import (
     LifecycleRepository,
 )
@@ -16,6 +17,7 @@ from real_estate_price_tracking_systems.application.ports.spider import Spider
 __all__ = [
     "ConfigRepository",
     "CrawlRunRepository",
+    "EventPublisher",
     "LifecycleRepository",
     "ListingObservation",
     "ListingRepository",
