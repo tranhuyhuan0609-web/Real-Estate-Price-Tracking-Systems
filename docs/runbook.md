@@ -152,6 +152,14 @@ uv run pytest tests/unit/spiders/test_html_site_golden.py                  # the
 
 The script replaces phones, e-mails and names with fakes; a test scans the fixtures for real contact data.
 
+### A site that answers with a challenge
+
+A feed that suddenly returns nothing may be behind a bot challenge (HTTP 403 with a "Just a moment"
+page; `CrawlReturnedNothing` fires). The spider stops at once and never retries around it, and that
+is deliberate: do not add browser impersonation or challenge solving, which defeats an access
+control. Disable the feed (`enabled: false`), and enable it again only with a legitimate path such as
+a partner agreement or a data feed. `batdongsan` is disabled for this reason.
+
 ## 8. Kafka security
 
 The local stack uses PLAINTEXT bound to 127.0.0.1. For any broker reachable from outside a private

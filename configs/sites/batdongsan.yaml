@@ -1,6 +1,10 @@
 site_id: batdongsan
 name: Batdongsan.com.vn - Mua bán BĐS
-enabled: true
+enabled: false
+# DISABLED: Cloudflare answers this client with a challenge page (HTTP 403, "Just a moment"), so every
+# run would fetch nothing. The selectors below are verified against real pages and the golden test
+# keeps them honest; enable the feed only with a legitimate access path (an agreement or data feed
+# from the site). Defeating the challenge is not an option: it is an access control.
 crawler_type: html
 # Gentle on purpose: the site sits behind Cloudflare. One full sweep a day, an incremental run every
 # four hours, few pages, two requests at a time with a delay. If the site answers with a challenge
