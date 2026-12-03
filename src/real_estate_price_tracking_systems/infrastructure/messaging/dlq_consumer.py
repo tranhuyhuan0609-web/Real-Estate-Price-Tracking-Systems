@@ -8,6 +8,7 @@ from typing import Any
 from pymongo import UpdateOne
 
 from real_estate_price_tracking_systems.infrastructure.messaging.base_consumer import BaseConsumer
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import Heartbeat
 
 
 class DLQEventConsumerService(BaseConsumer[dict[str, Any], None]):
@@ -24,6 +25,7 @@ class DLQEventConsumerService(BaseConsumer[dict[str, Any], None]):
         init_indexes: Callable[[], None] | None = None,
         batch_size: int = 50,
         run_once: bool = False,
+        heartbeat: Heartbeat | None = None,
     ) -> None:
         super().__init__(
             consumer_factory=consumer_factory,
@@ -32,6 +34,7 @@ class DLQEventConsumerService(BaseConsumer[dict[str, Any], None]):
             group_id=group_id,
             batch_size=batch_size,
             run_once=run_once,
+            heartbeat=heartbeat,
         )
         self.collection = collection
         self._init_indexes = init_indexes

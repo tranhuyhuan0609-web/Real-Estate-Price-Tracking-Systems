@@ -5,7 +5,11 @@ from collections.abc import Callable
 from typing import Any
 
 from real_estate_price_tracking_systems.bootstrap import AppContainer
-from real_estate_price_tracking_systems.entrypoints._runtime import configure_runtime, run_service
+from real_estate_price_tracking_systems.entrypoints._runtime import (
+    configure_runtime,
+    run_service,
+    serve_metrics,
+)
 from real_estate_price_tracking_systems.infrastructure.messaging.base_consumer import BaseConsumer
 
 WorkerFactory = Callable[[AppContainer, int, bool], BaseConsumer[Any, Any]]
@@ -26,6 +30,7 @@ def run_worker(
     args = parser.parse_args()
 
     configure_runtime()
+    serve_metrics()
     container = AppContainer()
     worker = factory(container, args.batch_size, args.once)
 

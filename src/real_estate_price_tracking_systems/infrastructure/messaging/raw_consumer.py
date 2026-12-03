@@ -13,6 +13,7 @@ from real_estate_price_tracking_systems.application.use_cases.store_bronze impor
 )
 from real_estate_price_tracking_systems.domain.entities import RawEventMessage
 from real_estate_price_tracking_systems.infrastructure.messaging.base_consumer import BaseConsumer
+from real_estate_price_tracking_systems.infrastructure.observability.metrics import Heartbeat
 
 
 class RawEventConsumerService(BaseConsumer[RawEventMessage, None]):
@@ -29,6 +30,7 @@ class RawEventConsumerService(BaseConsumer[RawEventMessage, None]):
         init_indexes: Callable[[], None] | None = None,
         batch_size: int = 50,
         run_once: bool = False,
+        heartbeat: Heartbeat | None = None,
     ) -> None:
         super().__init__(
             consumer_factory=consumer_factory,
@@ -37,6 +39,7 @@ class RawEventConsumerService(BaseConsumer[RawEventMessage, None]):
             group_id=group_id,
             batch_size=batch_size,
             run_once=run_once,
+            heartbeat=heartbeat,
         )
         self.use_case = use_case
         self._init_indexes = init_indexes
