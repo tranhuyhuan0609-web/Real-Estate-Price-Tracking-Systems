@@ -118,6 +118,7 @@ marks a container unhealthy, and restarts it, when its loop has not beaten for 1
 | `DeadLetterQueueGrowing` | parser or data drift | the DLQ query in section 3, then fix and replay |
 | `ConsumerRetryLoop` | Postgres, Mongo or Kafka is unavailable | `make ps` |
 | `ConsumerLagHigh` | consumers cannot keep up | more replicas (the topic has 4 partitions) |
+| `CrawlReturnedNothing` | the latest crawl of a feed found no items: a moved URL, a layout change or a block | open the feed's URL from its YAML; section 7 |
 | `ParseErrorsSpiking` | a selector broke | section 7 |
 | `FullSweepFailing` | lifecycle is not running for a feed | `SELECT error_message FROM crawl_runs WHERE site_id = '...' ORDER BY started_at DESC LIMIT 3` |
 | `MassExpiry` | one sweep expired many listings | was the sweep truncated? compare `items_scraped` with earlier runs |

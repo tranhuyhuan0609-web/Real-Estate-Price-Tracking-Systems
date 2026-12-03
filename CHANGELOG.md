@@ -3,6 +3,12 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0]
+
+### Added
+- `cafeland_project` feed (`/du-an-dang-ban/`, sharing the cafeland portal).
+- `CrawlReturnedNothing` alert: the latest crawl of a feed found no items.
+
 ## [1.0.0] - Production ready
 
 ### Added
