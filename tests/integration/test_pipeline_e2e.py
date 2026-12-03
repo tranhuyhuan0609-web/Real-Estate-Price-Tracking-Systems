@@ -17,6 +17,10 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import SecretStr
 from pymongo.uri_parser import parse_uri
 
+from real_estate_price_tracking_systems.application.ports import Liveness
+from real_estate_price_tracking_systems.application.use_cases.apply_lifecycle import (
+    ApplyLifecycleUseCase,
+)
 from real_estate_price_tracking_systems.bootstrap import AppContainer
 from real_estate_price_tracking_systems.domain.entities import RunMode
 from real_estate_price_tracking_systems.infrastructure.config import Settings
@@ -79,6 +83,11 @@ def portal() -> Iterator[Portal]:
     portal.close()
 
 
+class ConfirmsRemoval:
+    async def check(self, url: str) -> Liveness:
+        return Liveness.GONE
+
+
 def portal_config(url: str, **pagination: Any) -> Any:
     """A POST/JSON feed on the fake portal, two items per page."""
     return make_config(
@@ -131,6 +140,11 @@ async def app(
         await container.start_publisher()
         config = portal_config(portal.url)
         await container.sync_site_configs_uc.execute([config])
+        # The fake portal's listing URLs are not reachable, and this test is about the pipeline: the
+        # verifier is replaced by one that confirms removal.
+        container.apply_lifecycle_uc = ApplyLifecycleUseCase(
+            container.lifecycle_repo, verifier=ConfirmsRemoval(), verify_delay_sec=0
+        )
         await container.mongo_client.drop_database("e2e_pipeline")
         yield container
 
@@ -249,7 +263,7 @@ async def test_an_incomplete_sweep_never_expires_listings(
         await drain(app)
         await app.apply_lifecycle_uc.wait_for_ingestion(run_id, poll_sec=0.2)
         stats = await app.apply_lifecycle_uc.execute(run_id)
-        assert stats == {"incremented": 0, "expired": 0}  # the health gate marked it failed
+        assert (stats["incremented"], stats["expired"]) == (0, 0)  # the health gate said failed
 
     (run,) = await rows(
         pg_pool, "SELECT status, error_message FROM crawl_runs ORDER BY started_at DESC LIMIT 1"
