@@ -5,11 +5,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `batdongsan` feed (batdongsan.com.vn) with district, coordinates and legal status from the detail page; `regex:` selectors for values inside script text.
+
 ### Fixed
+- An XPath that starts with `(`, such as `(//a)[3]`, was treated as CSS by the HTML spider.
 - A sale that mentions a tenancy ("Bán ..., đang cho thuê") is no longer stored as a rental, and a
   price quoted per month makes a listing a rental.
 
 ### Changed
+- Lifecycle verifies a listing against its site before expiring it, and skips a sweep far smaller than the recent ones.
 - HTML feeds fetch detail pages four at a time (about 3.5 times faster) and every feed now also runs
   incrementally on an interval (30 minutes for meeyland, 2 hours for HTML feeds), in addition to its
   daily full sweeps.

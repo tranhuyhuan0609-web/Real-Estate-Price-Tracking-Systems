@@ -1,0 +1,55 @@
+site_id: batdongsan
+name: Batdongsan.com.vn - Mua bán BĐS
+enabled: true
+crawler_type: html
+# Gentle on purpose: the site sits behind Cloudflare. One full sweep a day, an incremental run every
+# four hours, few pages, two requests at a time with a delay. If the site answers with a challenge
+# the crawl aborts (an empty first page) and the CrawlReturnedNothing alert fires; it is never
+# worked around.
+schedule_times:
+- 03:00
+interval_seconds: 14400
+request:
+  url: https://batdongsan.com.vn/nha-dat-ban/p{page}
+  method: GET
+  headers:
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+    Accept-Language: vi-VN,vi;q=0.9
+    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)
+      Chrome/128.0.0.0 Safari/537.36
+pagination:
+  strategy: page_number
+  page_param: page
+  start_page: 1
+  page_size: 20
+  max_pages_incremental: 3
+  max_pages_full_sweep: 40
+rate_limit:
+  download_delay_sec: 1.5
+  timeout_sec: 20.0
+  retry_times: 2
+  concurrent_requests: 2
+response_mapping:
+  items_path: div.js__card
+  fields:
+    external_id: a.js__product-link-for-product-id::attr(data-product-id)
+    url: a.js__product-link-for-product-id::attr(href)
+    title: span.pr-title::text
+    price_vnd: span.re__card-config-price::text
+    area_m2: span.re__card-config-area::text
+    city_name: div.re__card-location span:last-child::text
+    thumbnail_url: div.re__img-child1 img::attr(src)
+    description: div.re__card-description::text
+    advertiser_name: div.agent-name::text
+    published_at: span.re__card-published-info-published-at::attr(aria-label)
+detail_page:
+  enabled: true
+  url_field: url
+  fields:
+    district_name: (//div[contains(@class, 're__breadcrumb')]//a)[3]/text()
+    lat: regex://script[contains(text(), 'latitude')]/text() -> latitude:\s*(-?\d+\.\d+)
+    lng: regex://script[contains(text(), 'longitude')]/text() -> longitude:\s*(-?\d+\.\d+)
+    legal_status: //div[contains(@class, 're__pr-specs-content-item')][.//*[contains(@class, 'item-title')][contains(., 'Pháp lý')]]//*[contains(@class, 'item-value')]/text()
+    description: div.re__detail-content *::text
+    media_list: .swiper-slide img::attr(data-src)
+    breadcrumb: div.re__breadcrumb a::text

@@ -28,6 +28,10 @@ EXPECTED = {
         ("homedy_3225661", 114.0, 9_800_000_000),
         ("homedy_1490980", 59.0, 2_390_000_000),
     ],
+    "batdongsan": [
+        ("batdongsan_46600793", 46.0, 2_100_000_000),
+        ("batdongsan_46628415", 75.0, 8_600_000_000),
+    ],
     "cafeland": [
         ("cafeland_3195376", 108.0, 8_800_000_000),
         ("cafeland_3176122", 108.0, 8_900_000_000),
@@ -50,6 +54,16 @@ EXPECTED_DETAIL: dict[str, dict[str, Any]] = {
         "media_min": 0,
         "city": "Thành phố Đà Nẵng",
         "district": "Quận Sơn Trà",
+    },
+    "batdongsan": {
+        "published_at": datetime(2026, 12, 3, tzinfo=VN),
+        "phone": None,  # the site masks it behind a click; it is never guessed
+        "media_min": 12,
+        "city": "Bình Dương (Hồ Chí Minh mới)",
+        "district": "Gia Lâm",  # from the detail page's breadcrumb
+        "lat": 21.0025674504573,
+        "lng": 105.964862629996,
+        "legal": "Sổ đỏ/ Sổ hồng.",
     },
     "cafeland": {
         "published_at": datetime(2026, 11, 3, tzinfo=VN),
@@ -81,6 +95,9 @@ async def test_detail_page_enrichment(site_id: str, serve: Callable[[Handler], N
 
     assert first.published_at == want["published_at"].astimezone(UTC)
     assert first.advertiser is not None and first.advertiser.phone == want["phone"]
+    if "lat" in want:  # coordinates and legal status come from the detail page's script and specs
+        assert (first.details.lat, first.details.lng) == (want["lat"], want["lng"])
+        assert first.details.legal_status == want["legal"]
     assert len(first.details.media_list or []) >= want["media_min"]
     assert (first.details.city_name, first.details.district_name) == (
         want["city"],
